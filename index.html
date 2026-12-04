@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>De Olho na Rua — Teixeira de Freitas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e7e3da;
+      --card: #ffffff;
+      --soft: #faf8f3;
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --amber: #f59e0b;
+      --amber-d: #b45309;
+      --green: #059669;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--ink); overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    input, select, textarea { font: inherit; color: inherit; }
+    h1, h2, h3, h4, p { margin: 0; }
+    :focus-visible { outline: 3px solid rgba(245, 158, 11, .55); outline-offset: 2px; }
+
+    /* ---------- Animações ---------- */
+    @keyframes down   { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+    @keyframes inLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+    @keyframes rise   { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes fade   { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pinIn  { from { opacity: 0; transform: translateY(-18px) scale(.2); } to { opacity: 1; transform: none; } }
+    @keyframes ring   { 0% { transform: scale(.7); opacity: .65; } 100% { transform: scale(2.4); opacity: 0; } }
+    @keyframes grow   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes flash  { 0% { background: #fef3c7; } 100% { background: transparent; } }
+    @keyframes spin   { to { transform: rotate(360deg); } }
+    @keyframes shake  { 0%,100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+    /* ---------- Estrutura ---------- */
+    .app { height: 100dvh; display: grid; grid-template-rows: 64px minmax(0, 1fr); }
+    .layout { display: grid; grid-template-columns: 410px minmax(0, 1fr); min-height: 0; }
+
+    header.topo {
+      background: var(--navy); color: #fff; padding: 0 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: relative; z-index: 20; box-shadow: 0 4px 18px rgba(15, 23, 42, .25);
+      animation: down .7s var(--ease) both;
+    }
+    .marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo { width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--amber); display: grid; place-items: center; }
+    .logo svg { width: 30px; height: 30px; }
+    .marca h1 { font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
+    .marca p { font-size: 11.5px; color: #94a3b8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acoes { display: flex; align-items: center; gap: 10px; flex: none; }
+
+    .perfil { display: flex; padding: 3px; border-radius: 11px; background: var(--navy-2); border: 1px solid #334155; }
+    .perfil button { border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px; transition: background .25s, color .25s; }
+    .perfil button:hover { color: #fff; }
+    .perfil button.ativo { background: var(--amber); color: #1c1203; }
+
+    .btn { border: 0; border-radius: 11px; font-weight: 700; font-size: 13.5px; padding: 10px 16px; transition: transform .2s var(--ease), background .2s, box-shadow .2s; }
+    .btn:active { transform: scale(.97); }
+    .btn-verde { background: var(--green); color: #fff; box-shadow: 0 4px 14px rgba(5, 150, 105, .35); }
+    .btn-verde:hover { background: #10b981; transform: translateY(-1px); }
+    .btn-ghost { background: #fff; border: 1px solid #d6d3cb; color: var(--ink-2); }
+    .btn-ghost:hover { background: var(--soft); }
+
+    /* ---------- Painel lateral ---------- */
+    .painel {
+      background: var(--card); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; position: relative; z-index: 10;
+      box-shadow: 8px 0 30px rgba(15, 23, 42, .06);
+      animation: inLeft .8s .1s var(--ease) both;
+    }
+    .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 14px 6px; }
+    .stat { background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; animation: rise .6s var(--ease) both; animation-delay: calc(.4s + var(--i) * .09s); }
+    .stat b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .stat.critico b { color: var(--red); }
+    .stat.ok b { color: var(--green); }
+
+    .abas { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); margin: 8px 14px 0; border-bottom: 1px solid var(--line); }
+    .abas button { border: 0; background: none; padding: 11px 0; font-size: 13px; font-weight: 700; color: var(--muted); transition: color .25s; }
+    .abas button[aria-selected="true"] { color: var(--amber-d); }
+    .abas::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 3px; width: calc(100% / var(--n, 2)); background: var(--amber); border-radius: 3px 3px 0 0; transition: transform .45s var(--ease); }
+    .abas[data-ativa="ranking"]::after { transform: translateX(100%); }
+    .abas[data-ativa="gestao"]::after { transform: translateX(200%); }
+    .abas.tres button { font-size: 12px; }
+    .gestao-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gestao-tit { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 -4px; }
+    .gestao-item { background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; color: var(--ink-2); }
+    .gestao-item b { color: var(--ink); }
+    .gestao-item small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+    button.gestao-item { width: 100%; text-align: left; cursor: pointer; }
+
+    .filtros { padding: 12px 14px 4px; }
+    .filtros-titulo { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d9d5cb; background: #fff; color: var(--ink-2); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600; transition: all .22s var(--ease); }
+    .chip:hover { border-color: var(--amber); transform: translateY(-1px); }
+    .chip small { font-size: 11px; font-weight: 700; background: #f1ede4; color: var(--muted); border-radius: 999px; padding: 1px 7px; transition: all .22s; }
+    .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, .25); }
+    .chip[aria-pressed="true"] small { background: var(--amber); color: #1c1203; }
+
+    .lista { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .lista::-webkit-scrollbar { width: 6px; }
+    .lista::-webkit-scrollbar-thumb { background: #d3cec2; border-radius: 3px; }
+
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; cursor: pointer; text-align: left; transition: transform .25s var(--ease), border-color .2s, box-shadow .25s; }
+    .card:hover { transform: translateY(-2px); border-color: var(--amber); box-shadow: 0 10px 24px rgba(15, 23, 42, .09); }
+    .anima .card { animation: rise .55s var(--ease) both; animation-delay: calc(var(--i) * 60ms); }
+    .card.resolvido { opacity: .62; }
+    .card-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cat { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .prio { font-size: 11.5px; font-weight: 800; color: #fff; background: var(--c); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+    .card h3 { font-size: 14.5px; font-weight: 700; margin-top: 6px; line-height: 1.3; }
+    .card .end { font-size: 12px; color: var(--muted); margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card .end b { color: var(--ink-2); font-weight: 700; }
+    .card-rodape { margin-top: 11px; padding-top: 9px; border-top: 1px solid #f0ece3; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .status { text-transform: capitalize; border-radius: 7px; padding: 3px 9px; font-size: 11.5px; font-weight: 700; background: #eee9dd; color: #4b4637; }
+    .status[data-s="2"] { background: #dbeafe; color: #1e40af; }
+    .status[data-s="3"] { background: #fef3c7; color: #92400e; }
+    .status[data-s="4"] { background: #d1fae5; color: #065f46; }
+
+    .rank { background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; }
+    .anima .rank { animation: rise .55s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
+    .rank-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .rank-topo h3 { font-size: 14.5px; font-weight: 700; }
+    .rank-topo small { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .rank-pos { font-size: 12px; font-weight: 800; color: var(--amber-d); }
+    .rank-score { text-align: right; font-size: 18px; font-weight: 800; line-height: 1; }
+    .rank-score small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+    .barra { height: 7px; border-radius: 99px; background: #ebe6d9; margin-top: 11px; overflow: hidden; }
+    .barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--amber), var(--red)); transform-origin: left; animation: grow .9s .25s var(--ease) both; }
+
+    .vazio { text-align: center; color: var(--muted); font-size: 13px; padding: 36px 12px; animation: fade .5s both; }
+    .vazio span { display: block; font-size: 30px; margin-bottom: 6px; }
+
+    /* ---------- Mapa ---------- */
+    .mapa-wrap { position: relative; z-index: 0; min-height: 0; background: #e8e4d9; }
+    #map { position: absolute; inset: 0; animation: fade 1.2s .25s ease both; }
+    #map.selecionando, #map.selecionando .leaflet-grab { cursor: crosshair; }
+    .flutuante { position: absolute; z-index: 500; background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(15, 23, 42, .12); font-size: 12px; color: var(--ink-2); animation: rise .7s 1.1s var(--ease) both; }
+    .dica { left: 16px; bottom: 22px; padding: 9px 13px; max-width: 320px; line-height: 1.45; }
+    .legenda { right: 12px; bottom: 22px; padding: 9px 12px; display: grid; gap: 5px; font-weight: 600; }
+    .legenda span { display: flex; align-items: center; gap: 7px; }
+    .legenda i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .aviso-mapa { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); font-size: 14px; }
+
+    .pin-wrap, .alvo-wrap { background: none; border: 0; }
+    .pin { position: relative; isolation: isolate; width: 30px; height: 30px; animation: pinIn .6s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--d, 0ms); }
+    .pin::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 3px 10px rgba(15, 23, 42, .45); }
+    .pin.critico::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--c); z-index: -1; animation: ring 1.9s ease-out infinite; }
+    .alvo { position: relative; isolation: isolate; width: 34px; height: 34px; animation: pinIn .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+    .alvo::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 3px 10px rgba(37, 99, 235, .5); }
+    .alvo::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--blue); z-index: -1; animation: ring 1.6s ease-out infinite; }
+    .leaflet-tooltip { border-radius: 10px; border: 0; box-shadow: 0 6px 20px rgba(15, 23, 42, .25); font-family: inherit; font-size: 12px; padding: 7px 10px; }
+
+    /* ---------- Modais ---------- */
+    .modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s .28s; }
+    .modal.open { opacity: 1; visibility: visible; transition: opacity .28s ease; }
+    .folha { background: #fff; border-radius: 22px; width: 100%; max-width: 540px; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 80px rgba(15, 23, 42, .4); transform: translateY(24px) scale(.97); transition: transform .45s var(--ease); }
+    .modal.open .folha { transform: none; }
+    .folha-topo { background: var(--navy); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .folha-topo h2 { font-size: 16px; font-weight: 800; }
+    .folha-topo .eyebrow { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; }
+    .fechar { border: 0; background: rgba(255, 255, 255, .1); color: #fff; width: 32px; height: 32px; border-radius: 10px; font-size: 20px; line-height: 1; transition: background .2s; }
+    .fechar:hover { background: rgba(255, 255, 255, .22); }
+    .folha-corpo { padding: 18px 20px 20px; overflow-y: auto; display: grid; gap: 14px; }
+
+    label.rotulo, .rotulo { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+    .rotulo em { color: var(--red); font-style: normal; }
+    .campo { width: 100%; border: 1.5px solid #d9d5cb; border-radius: 12px; padding: 11px 13px; font-size: 14px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+    .campo:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 4px rgba(245, 158, 11, .18); }
+    .campo[readonly] { background: var(--soft); color: var(--ink-2); }
+    .campo.flash { animation: flash 1.2s ease; }
+    textarea.campo { resize: vertical; min-height: 64px; }
+    .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .duas.rua-num { grid-template-columns: 1fr 110px; }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .opt { position: relative; }
+    .opt input { position: absolute; opacity: 0; inset: 0; pointer-events: none; }
+    .opt span { display: flex; align-items: center; gap: 8px; border: 1.5px solid #d9d5cb; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .22s var(--ease); background: #fff; }
+    .opt span:hover { border-color: var(--amber); transform: translateY(-1px); }
+    .opt input:checked + span { background: #fffbeb; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, .2); }
+    .opt input:focus-visible + span { outline: 3px solid rgba(245, 158, 11, .55); outline-offset: 2px; }
+
+    .grav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .grav .opt span { justify-content: center; padding: 9px 0; font-size: 14px; font-weight: 800; }
+    .grav-txt { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .cep-linha { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .cep-input { font-size: 18px; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+    .cep-status { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; font-weight: 600; align-items: flex-start; gap: 9px; animation: rise .35s var(--ease) both; }
+    .cep-status[data-estado] { display: flex; }
+    .cep-status[data-estado="idle"] { background: var(--soft); color: var(--muted); border: 1px dashed #d6d1c4; }
+    .cep-status[data-estado="loading"] { background: #eff6ff; color: #1e40af; }
+    .cep-status[data-estado="ok"] { background: #ecfdf5; color: #065f46; }
+    .cep-status[data-estado="aviso"], .cep-status[data-estado="manual"] { background: #fffbeb; color: #92400e; }
+    .cep-status[data-estado="erro"] { background: #fef2f2; color: #991b1b; }
+    .cep-status.shake { animation: shake .4s; }
+    .spinner { width: 15px; height: 15px; flex: none; margin-top: 2px; border: 2.5px solid #bfdbfe; border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; }
+    .link-btn { border: 0; background: none; padding: 0; margin-top: 8px; color: var(--blue); font-weight: 700; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+    .cidade-fixa { display: inline-flex; align-items: center; gap: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+
+    .alerta-dup { display: none; padding: 11px 13px; border-radius: 12px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 12.5px; line-height: 1.45; animation: rise .35s var(--ease) both; }
+    .alerta-dup.show { display: block; }
+
+    .rodape-form { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    /* detalhes */
+    .detalhe-titulo { font-size: 19px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+    .detalhe-end { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .tri { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 12px 6px; gap: 6px; }
+    .tri span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .tri strong { font-size: 14px; text-transform: uppercase; }
+    .foto { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .foto img { display: block; width: 100%; height: 190px; object-fit: cover; }
+    .foto button { position: absolute; top: 8px; right: 8px; border: 0; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 9px; }
+    .nota { font-size: 12.5px; color: var(--muted); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .btn-bloco { width: 100%; padding: 12px; border-radius: 12px; border: 0; font-weight: 700; font-size: 14px; transition: transform .2s var(--ease), background .2s; }
+    .btn-bloco:active { transform: scale(.98); }
+    .btn-amber { background: var(--amber); color: #1c1203; }
+    .btn-amber:hover { background: #fbbf24; }
+    .btn-cinza { background: #e7e3da; color: var(--ink-2); }
+    .gestor { background: var(--navy); color: #fff; border-radius: 16px; padding: 14px; display: grid; gap: 9px; }
+    .gestor h4 { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fbbf24; }
+    .gestor .campo { background: var(--navy-2); border-color: #334155; color: #fff; font-size: 13px; padding: 9px 12px; }
+    .hist h4 { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .hist-item { font-size: 12.5px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .hist-item div { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; color: var(--ink-2); }
+    .hist-item div span:last-child { color: #94a3b8; font-weight: 500; }
+    .hist-item p { color: var(--muted); margin-top: 4px; }
+
+    /* toast */
+    .toast { position: fixed; left: 50%; bottom: 26px; z-index: 3000; transform: translate(-50%, 24px); background: var(--navy); color: #fff; font-size: 13px; font-weight: 600; padding: 12px 18px; border-radius: 12px; box-shadow: 0 12px 34px rgba(15, 23, 42, .4); opacity: 0; pointer-events: none; transition: all .4s var(--ease); max-width: calc(100vw - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.erro { background: #991b1b; }
+
+
+    /* ---------- Login / username ---------- */
+    [hidden] { display: none !important; }
+    body.gate .app * { animation-play-state: paused !important; }
+    .gate-overlay { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 16px; overflow-y: auto;
+      background: radial-gradient(1200px 600px at 15% 10%, rgba(245, 158, 11, .22), transparent 60%), radial-gradient(900px 600px at 90% 90%, rgba(5, 150, 105, .18), transparent 60%), var(--navy);
+      transition: opacity .6s ease, visibility 0s .6s; }
+    .gate-overlay.saindo { opacity: 0; visibility: hidden; pointer-events: none; }
+    .auth-card { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 26px 24px 22px; box-shadow: 0 40px 100px rgba(0, 0, 0, .45); animation: rise .8s var(--ease) both; }
+    .gate-overlay.saindo .auth-card { transform: translateY(-14px) scale(.98); transition: transform .5s var(--ease); }
+    .auth-marca { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .auth-marca .logo { width: 46px; height: 46px; }
+    .auth-marca h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+    .auth-marca p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .auth-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--soft); border: 1px solid var(--line); border-radius: 13px; padding: 4px; margin-bottom: 16px; }
+    .auth-tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--muted); border-radius: 10px; transition: color .25s; }
+    .auth-tabs button[aria-selected="true"] { color: var(--ink); }
+    .auth-tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, .12); transition: transform .4s var(--ease); }
+    .auth-tabs[data-ativa="cadastro"]::before { transform: translateX(100%); }
+    .auth-form { display: grid; gap: 13px; animation: rise .45s var(--ease) both; }
+    .auth-form h3 { font-size: 18px; font-weight: 800; }
+    .auth-form .sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: -6px; }
+    .senha-wrap { position: relative; }
+    .senha-wrap .campo { padding-right: 76px; }
+    .senha-wrap button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--blue); font-weight: 700; font-size: 12px; padding: 6px 8px; }
+    .forca { height: 5px; border-radius: 99px; background: #ebe6d9; overflow: hidden; margin-top: 7px; }
+    .forca i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--red); transition: width .35s var(--ease), background .3s; }
+    .dica-campo { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .erro-form { display: none; padding: 10px 12px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+    .erro-form.show { display: block; animation: shake .4s; }
+    .ok-form { display: none; padding: 10px 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+    .ok-form.show { display: block; }
+    .btn-grande { width: 100%; padding: 13px; font-size: 14.5px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+    .auth-rodape { margin-top: 14px; font-size: 11.5px; color: var(--muted); line-height: 1.5; text-align: center; }
+    .auth-rodape button { border: 0; background: none; color: var(--blue); font-weight: 700; font-size: 11.5px; text-decoration: underline; padding: 0; }
+    .carregando { display: grid; place-items: center; gap: 12px; padding: 34px 0; color: var(--muted); font-size: 13px; }
+    .carregando .spinner { width: 26px; height: 26px; margin: 0; }
+    .user-campo { position: relative; }
+    .user-campo b { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--muted); }
+    .user-campo .campo { padding-left: 32px; font-weight: 700; font-size: 16px; }
+    .user-status { min-height: 20px; font-size: 12.5px; font-weight: 700; margin-top: 7px; display: flex; align-items: center; gap: 7px; }
+    .user-status[data-e="ok"] { color: var(--green); }
+    .user-status[data-e="erro"] { color: var(--red); }
+    .user-status[data-e="check"] { color: var(--blue); }
+    .regras { margin: 0; padding-left: 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+    .usuario { display: flex; align-items: center; gap: 8px; background: var(--navy-2); border: 1px solid #334155; border-radius: 11px; padding: 4px 4px 4px 6px; }
+    .avatar { width: 28px; height: 28px; border-radius: 9px; background: var(--amber); color: #1c1203; font-weight: 800; font-size: 13px; display: grid; place-items: center; text-transform: uppercase; }
+    .usuario span.nome { font-size: 12.5px; font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .usuario button { border: 0; background: rgba(255, 255, 255, .08); color: #cbd5e1; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 7px 10px; transition: background .2s; }
+    .usuario button:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+    body.real .perfil { display: none; }
+
+    /* ---------- Fotos ---------- */
+    .upload { border: 2px dashed #d3cec2; border-radius: 14px; background: var(--soft); transition: border-color .2s, background .2s; }
+    .upload.arrastando { border-color: var(--amber); background: #fffbeb; }
+    .upload-btn { width: 100%; border: 0; background: none; padding: 16px 12px; display: grid; gap: 3px; justify-items: center; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+    .upload-btn small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .upload-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .thumbs:empty { display: none; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+    .thumb.novo { animation: pinIn .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .75); color: #fff; font-size: 15px; line-height: 1; }
+    .thumb button:hover { background: var(--red); }
+    .thumb.proc { display: grid; place-items: center; background: var(--soft); }
+    .thumb.proc .spinner { margin: 0; }
+    .nota-foto { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+    .fotos { display: grid; gap: 8px; }
+    .fotos.multi { grid-template-columns: repeat(2, 1fr); }
+    .fotos.multi .foto img { height: 130px; }
+    .autor { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+    .autor b { color: var(--ink-2); }
+
+    @media (max-width: 860px) { .usuario span.nome { display: none; } }
+
+    /* ---------- Responsivo ---------- */
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; grid-template-rows: 40% minmax(0, 1fr); }
+      .mapa-wrap { order: -1; }
+      .painel { border-right: 0; border-top: 1px solid var(--line); box-shadow: 0 -8px 30px rgba(15, 23, 42, .08); animation-name: rise; }
+      .marca p, .logo + div p { display: none; }
+      .perfil button { padding: 7px 9px; }
+      .btn-verde .longo { display: none; }
+      .dica, .legenda { display: none; }
+      .resumo { gap: 8px; padding: 10px 12px 4px; }
+      .stat { padding: 7px 10px; } .stat b { font-size: 19px; }
+      .filtros { padding: 10px 12px 2px; }
+      .lista { padding: 10px 12px 16px; }
+    }
+    @media (max-width: 520px) {
+      .marca h1 { font-size: 15px; }
+      .duas { grid-template-columns: 1fr; }
+      .duas.rua-num { grid-template-columns: 1fr 96px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="gate">
+  <div class="app">
+    <!-- Cabeçalho -->
+    <header class="topo">
+      <div class="marca">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 20C8.5 11.5 14 8 20 8C26 8 31.5 11.5 36 20C31.5 28.5 26 32 20 32C14 32 8.5 28.5 4 20Z" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="20" cy="20" r="7.5" stroke="#0f172a" stroke-width="2.2"/>
+            <circle cx="20" cy="20" r="3" fill="#0f172a"/>
+          </svg>
+        </div>
+        <div>
+          <h1>De Olho na Rua</h1>
+          <p>Monitoramento urbano colaborativo • Teixeira de Freitas - BA</p>
+        </div>
+      </div>
+      <div class="acoes">
+        <div class="usuario" id="usuarioChip" hidden>
+          <span class="avatar" id="usuarioAvatar" aria-hidden="true"></span>
+          <span class="nome" id="usuarioNome"></span>
+          <button type="button" data-action="sair">Sair</button>
+        </div>
+        <div class="perfil" role="group" aria-label="Perfil de acesso">
+          <button type="button" class="ativo" data-action="perfil" data-perfil="cidadao">Cidadão</button>
+          <button type="button" data-action="perfil" data-perfil="gestor">Gestor</button>
+        </div>
+        <button type="button" class="btn btn-verde" data-action="abrir-nova">+ <span class="longo">Nova ocorrência</span></button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Painel lateral -->
+      <aside class="painel" aria-label="Painel de ocorrências">
+        <div class="resumo" aria-label="Resumo">
+          <div class="stat" style="--i:0"><b id="statAtivas">0</b><span>Ativas</span></div>
+          <div class="stat critico" style="--i:1"><b id="statCriticas">0</b><span>Críticas</span></div>
+          <div class="stat ok" style="--i:2"><b id="statResolvidas">0</b><span>Resolvidas</span></div>
+        </div>
+
+        <div class="abas" id="abas" data-ativa="ocorrencias" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-action="aba" data-aba="ocorrencias">Ocorrências</button>
+          <button type="button" role="tab" aria-selected="false" data-action="aba" data-aba="ranking">Ranking por bairro</button>
+          <button type="button" role="tab" aria-selected="false" data-action="aba" data-aba="gestao" id="abaGestao" hidden>🛡️ Gestão</button>
+        </div>
+
+        <div class="filtros">
+          <div class="filtros-titulo">Categoria</div>
+          <div class="chips" id="chips" role="group" aria-label="Filtrar por categoria"></div>
+        </div>
+
+        <div class="lista anima" id="lista" aria-live="polite"></div>
+      </aside>
+
+      <!-- Mapa -->
+      <main class="mapa-wrap">
+        <div id="map"></div>
+        <div class="flutuante dica">Clique no mapa ou use o <strong>CEP</strong> em “Nova ocorrência” para reportar um problema.</div>
+        <div class="flutuante legenda" aria-label="Legenda de prioridade">
+          <span><i style="background:#dc2626"></i>Crítica</span>
+          <span><i style="background:#f59e0b"></i>Média</span>
+          <span><i style="background:#10b981"></i>Baixa</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Login / cadastro / username -->
+  <div class="gate-overlay" id="telaAuth" role="dialog" aria-modal="true" aria-label="Acesso ao De Olho na Rua">
+    <div class="auth-card">
+      <div class="auth-marca">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 20C8.5 11.5 14 8 20 8C26 8 31.5 11.5 36 20C31.5 28.5 26 32 20 32C14 32 8.5 28.5 4 20Z" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="20" cy="20" r="7.5" stroke="#0f172a" stroke-width="2.2"/>
+            <circle cx="20" cy="20" r="3" fill="#0f172a"/>
+          </svg>
+        </div>
+        <div>
+          <h2>De Olho na Rua</h2>
+          <p>Teixeira de Freitas - BA</p>
+        </div>
+      </div>
+
+      <div class="carregando" id="pCarregando"><span class="spinner"></span>Verificando seu acesso…</div>
+
+      <div id="pAcesso" hidden>
+        <div class="auth-tabs" id="authTabs" data-ativa="login" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-action="auth-aba" data-aba="login">Entrar</button>
+          <button type="button" role="tab" aria-selected="false" data-action="auth-aba" data-aba="cadastro">Criar conta</button>
+        </div>
+
+        <form class="auth-form" id="formLogin" novalidate>
+          <div>
+            <label class="rotulo" for="lEmail">E-mail</label>
+            <input id="lEmail" class="campo" type="email" autocomplete="username" placeholder="voce@email.com" maxlength="120" />
+          </div>
+          <div>
+            <label class="rotulo" for="lSenha">Senha</label>
+            <div class="senha-wrap">
+              <input id="lSenha" class="campo" type="password" autocomplete="current-password" maxlength="72" />
+              <button type="button" data-action="ver-senha" data-alvo="lSenha">Mostrar</button>
+            </div>
+          </div>
+          <div class="erro-form" id="loginErro" role="alert"></div>
+          <button type="submit" class="btn btn-verde btn-grande" id="btnLogin">Entrar</button>
+        </form>
+
+        <form class="auth-form" id="formCadastro" novalidate hidden>
+          <div>
+            <label class="rotulo" for="cEmail">E-mail <em>*</em></label>
+            <input id="cEmail" class="campo" type="email" autocomplete="email" placeholder="voce@email.com" maxlength="120" />
+          </div>
+          <div>
+            <label class="rotulo" for="cTel">Telefone com DDD <em>*</em></label>
+            <input id="cTel" class="campo" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(73) 91234-5678" maxlength="15" />
+            <p class="dica-campo">🔒 Usado só para segurança da conta. Nunca aparece para outras pessoas.</p>
+          </div>
+          <div>
+            <label class="rotulo" for="cSenha">Senha <em>*</em></label>
+            <div class="senha-wrap">
+              <input id="cSenha" class="campo" type="password" autocomplete="new-password" maxlength="72" aria-describedby="forcaTxt" />
+              <button type="button" data-action="ver-senha" data-alvo="cSenha">Mostrar</button>
+            </div>
+            <div class="forca"><i id="forcaBarra"></i></div>
+            <p class="dica-campo" id="forcaTxt">Mínimo de 8 caracteres, com letras e números.</p>
+          </div>
+          <div class="erro-form" id="cadErro" role="alert"></div>
+          <div class="ok-form" id="cadOk" role="status"></div>
+          <button type="submit" class="btn btn-verde btn-grande" id="btnCadastro">Criar conta</button>
+        </form>
+        <p class="auth-rodape" id="modoDemo" hidden>Modo demonstração: as contas ficam salvas apenas neste navegador. Configure o Supabase em <code>supabaseClient.js</code> para usar contas reais.</p>
+      </div>
+
+      <form class="auth-form" id="formUsername" novalidate hidden>
+        <h3>Escolha seu nome de usuário</h3>
+        <p class="sub">É assim que as pessoas verão seus registros. Ele é único e <strong>não poderá ser alterado depois</strong>.</p>
+        <div>
+          <label class="rotulo" for="uNome">Nome de usuário</label>
+          <div class="user-campo">
+            <b>@</b>
+            <input id="uNome" class="campo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="seunome" />
+          </div>
+          <div class="user-status" id="uStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div id="uBlocoTel" hidden>
+          <label class="rotulo" for="uTel">Telefone com DDD <em>*</em></label>
+          <input id="uTel" class="campo" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(73) 91234-5678" maxlength="15" />
+          <p class="dica-campo">Sua conta ainda não tem telefone cadastrado.</p>
+        </div>
+        <ul class="regras">
+          <li>3 a 20 caracteres: letras minúsculas, números e _</li>
+          <li>Precisa começar com uma letra</li>
+          <li>Não use nomes de órgãos públicos ou de outras pessoas</li>
+        </ul>
+        <div class="erro-form" id="uErro" role="alert"></div>
+        <button type="submit" class="btn btn-verde btn-grande" id="btnUsername" disabled>Continuar</button>
+        <p class="auth-rodape"><button type="button" data-action="sair">Sair desta conta</button></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: detalhes -->
+  <div class="modal" id="modalDetalhes" role="dialog" aria-modal="true" aria-labelledby="detalheCategoria">
+    <div class="folha">
+      <div class="folha-topo">
+        <span class="eyebrow" id="detalheCategoria"></span>
+        <button type="button" class="fechar" data-action="fechar" data-modal="modalDetalhes" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="folha-corpo" id="detalheCorpo"></div>
+    </div>
+  </div>
+
+  <!-- Modal: nova ocorrência -->
+  <div class="modal" id="modalNova" role="dialog" aria-modal="true" aria-labelledby="tituloNova">
+    <div class="folha">
+      <div class="folha-topo">
+        <h2 id="tituloNova">Registrar nova ocorrência</h2>
+        <button type="button" class="fechar" data-action="cancelar-nova" aria-label="Cancelar">&times;</button>
+      </div>
+      <form id="formNova" class="folha-corpo" novalidate>
+        <div>
+          <span class="rotulo">Categoria <em>*</em></span>
+          <div class="cat-grid" id="catGrid"></div>
+        </div>
+
+        <div>
+          <label class="rotulo" for="fTitulo">Título <em>*</em> <span style="font-weight:500;color:var(--muted)">(5 a 120 caracteres)</span></label>
+          <input id="fTitulo" class="campo" type="text" minlength="5" maxlength="120" required placeholder="Ex.: Buraco profundo na faixa direita" autocomplete="off" />
+        </div>
+
+        <div>
+          <span class="rotulo">Gravidade <em>*</em></span>
+          <div class="grav" id="gravGrid"></div>
+          <p class="grav-txt" id="gravTxt"></p>
+        </div>
+
+        <div>
+          <label class="rotulo" for="fCep">CEP <small style="font-weight:500;color:var(--ink-3,#64748b)">(ou digite a rua e o bairro abaixo)</small></label>
+          <div class="cep-linha">
+            <input id="fCep" class="campo cep-input" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="45990-000" aria-describedby="cepStatus" />
+            <button type="button" class="btn btn-ghost" data-action="buscar-cep">Buscar</button>
+          </div>
+          <div class="cep-status" id="cepStatus" role="status" aria-live="polite" data-estado="idle"></div>
+          <button type="button" class="link-btn" data-action="marcar-mapa">📍 Não sei o CEP — marcar o ponto no mapa</button>
+        </div>
+
+        <div class="duas rua-num">
+          <div>
+            <label class="rotulo" for="fRua">Rua</label>
+            <input id="fRua" class="campo" type="text" maxlength="120" autocomplete="off" placeholder="Nome da rua" />
+          </div>
+          <div>
+            <label class="rotulo" for="fNumero">Número</label>
+            <input id="fNumero" class="campo" type="text" maxlength="12" placeholder="s/n" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="duas">
+          <div>
+            <label class="rotulo" for="fBairro">Bairro</label>
+            <input id="fBairro" class="campo" type="text" maxlength="80" autocomplete="off" placeholder="Nome do bairro" />
+          </div>
+          <div>
+            <span class="rotulo">Cidade</span>
+            <span class="cidade-fixa">🏙️ Teixeira de Freitas - BA</span>
+          </div>
+        </div>
+
+        <div id="alertaDuplicata" class="alerta-dup" role="alert"></div>
+
+        <div>
+          <label class="rotulo" for="fDescricao">Descrição</label>
+          <textarea id="fDescricao" class="campo" rows="2" maxlength="2000" placeholder="Conte o que está acontecendo (opcional)"></textarea>
+        </div>
+
+        <div>
+          <span class="rotulo">Fotos do local <span style="font-weight:500;color:var(--muted)">(opcional, até 3)</span></span>
+          <div class="upload" id="dropFotos">
+            <input id="fFotos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+            <button type="button" class="upload-btn" id="btnFotos" data-action="escolher-fotos">
+              <span>📷 Adicionar fotos</span>
+              <small>JPG, PNG ou WebP • toque ou arraste aqui</small>
+            </button>
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+          <p class="nota-foto">Uma foto ajuda a equipe a identificar o problema. Evite mostrar rostos e placas de veículos. A localização gravada pela câmera é removida automaticamente.</p>
+        </div>
+
+        <div class="rodape-form">
+          <button type="button" class="btn btn-ghost" data-action="cancelar-nova">Cancelar</button>
+          <button type="submit" class="btn btn-verde" id="btnPublicar">Publicar ocorrência</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================
+       Configuração
+    ========================================================= */
+    const CIDADE = 'Teixeira de Freitas';
+    const UF = 'BA';
+    const CENTRO = [-17.5365, -39.7420];
+    // Caixa que cobre a área urbana e arredores de Teixeira de Freitas
+    const LIM = { sul: -17.75, norte: -17.35, oeste: -39.95, leste: -39.55 };
+
+    const CATEGORIAS = [
+      { id: 1, nome: 'Buraco na via',       icone: '🕳️', peso_risco: 4 },
+      { id: 2, nome: 'Árvore caída',        icone: '🌳', peso_risco: 5 },
+      { id: 3, nome: 'Acúmulo de lixo',     icone: '🗑️', peso_risco: 2 },
+      { id: 4, nome: 'Iluminação pública',  icone: '💡', peso_risco: 3 },
+      { id: 5, nome: 'Falha na calçada',    icone: '🚶', peso_risco: 3 },
+      { id: 6, nome: 'Alagamento / bueiro', icone: '🌊', peso_risco: 5 }
+    ];
+    const STATUS_LIST = [
+      { id: 1, nome: 'registrado',   ordem: 1 },
+      { id: 2, nome: 'em análise',   ordem: 2 },
+      { id: 3, nome: 'em andamento', ordem: 3 },
+      { id: 4, nome: 'resolvido',    ordem: 4 }
+    ];
+    const GRAVIDADES = {
+      1: 'Mínima — incômodo pequeno',
+      2: 'Baixa — pode esperar',
+      3: 'Média — precisa de atenção',
+      4: 'Alta — atrapalha ou oferece risco',
+      5: 'Crítica — risco imediato'
+    };
+
+    let usuarioId = null;   // definido no login
+    const agora = () => new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+    // Dados de demonstração (substitua pela integração com o Supabase)
+    let ocorrencias = [
+      {
+        id: 101, usuario_id: 'user-terceiro-99', autor: 'carlos_tdf', categoria_id: 1, status_id: 2,
+        titulo: 'Cratera no asfalto próximo ao cruzamento',
+        descricao: 'Buraco fundo acumulando água e obrigando carros a invadir a contramão.',
+        gravidade: 4, latitude: -17.5352, longitude: -39.7421,
+        rua: 'Av. Presidente Getúlio Vargas', numero: '', bairro: 'Centro', cep: '',
+        confirmacoes: ['u1', 'u2', 'u3', 'u4'],
+        midias: [{ id: 1, url_foto: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80', removida: false }],
+        historico: [
+          { anterior: null, novo: 'registrado', obs: 'Ocorrência registrada', data: '02/12/2026 08:15' },
+          { anterior: 'registrado', novo: 'em análise', obs: 'Equipe técnica designada para vistoria.', data: '02/12/2026 10:30' }
+        ]
+      },
+      {
+        id: 102, usuario_id: 'user-terceiro-88', autor: 'marina_rua', categoria_id: 6, status_id: 1,
+        titulo: 'Bueiro entupido sem grade de proteção',
+        descricao: 'Risco de queda para pedestres e ciclistas à noite.',
+        gravidade: 5, latitude: -17.5395, longitude: -39.7385,
+        rua: 'Rua Nova Canaã', numero: '', bairro: 'Kennedy', cep: '',
+        confirmacoes: ['u1', 'u2'], midias: [],
+        historico: [{ anterior: null, novo: 'registrado', obs: 'Ocorrência registrada', data: '02/12/2026 14:20' }]
+      },
+      {
+        id: 103, usuario_id: 'user-terceiro-77', autor: 'bairro_atento', categoria_id: 4, status_id: 3,
+        titulo: 'Poste com luminária apagada há 5 dias',
+        descricao: 'Trecho completamente escuro próximo à praça.',
+        gravidade: 3, latitude: -17.5320, longitude: -39.7460,
+        rua: '', numero: '', bairro: 'Bela Vista', cep: '',
+        confirmacoes: ['u5'], midias: [],
+        historico: [
+          { anterior: null, novo: 'registrado', obs: 'Ocorrência registrada', data: '01/12/2026 19:00' },
+          { anterior: 'registrado', novo: 'em andamento', obs: 'Ordem de serviço emitida para troca do relé.', data: '02/12/2026 09:00' }
+        ]
+      }
+    ];
+
+    const state = {
+      aba: 'ocorrencias',
+      cat: '',
+      perfil: 'cidadao',
+      local: null,           // { lat, lng, origem: 'cep'|'mapa', precisao }
+      selecionando: false,
+      primeiraRender: true,
+      usuario: null          // { id, email, username }
+    };
+    let buscaId = 0;         // evita que respostas antigas sobrescrevam as novas
+
+    /* =========================================================
+       Utilitários
+    ========================================================= */
+    const $  = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmtCep = d => d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+    const dentro = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
+      lat >= LIM.sul && lat <= LIM.norte && lng >= LIM.oeste && lng <= LIM.leste;
+
+    function distanciaM(lat1, lng1, lat2, lng2) {
+      const R = 6371000, rad = x => x * Math.PI / 180;
+      const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    const calcularPrioridade = o => {
+      const cat = CATEGORIAS.find(c => c.id === o.categoria_id);
+      return Number((o.gravidade * cat.peso_risco * (1 + Math.log(1 + o.confirmacoes.length))).toFixed(2));
+    };
+    const corPrioridade = p => p >= 35 ? '#dc2626' : p >= 20 ? '#f59e0b' : '#10b981';
+    const getStatusNome = id => STATUS_LIST.find(s => s.id === id)?.nome || '';
+    const getCategoria = id => CATEGORIAS.find(c => c.id === id);
+    const resolvida = o => getStatusNome(o.status_id) === 'resolvido';
+    const linhaEndereco = o => {
+      const rua = o.rua ? (o.numero ? `${o.rua}, ${o.numero}` : o.rua) : '';
+      return [rua, o.bairro].filter(Boolean).join(' • ') || 'Local georreferenciado';
+    };
+
+    let toastTimer;
+    function toast(msg, tipo = '') {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + tipo;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3800);
+    }
+
+    function animarNumero(el, para) {
+      const de = Number(el.dataset.v || 0);
+      el.dataset.v = para;
+      if (reduzMovimento || de === para) { el.textContent = para; return; }
+      const ini = performance.now(), dur = 800;
+      const passo = t => {
+        const k = Math.min(1, (t - ini) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(de + (para - de) * e);
+        if (k < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    /* =========================================================
+       Mapa (OpenStreetMap + Leaflet)
+    ========================================================= */
+    let map = null, markersLayer = null, alvoMarker = null;
+    if (typeof L !== 'undefined') {
+      map = L.map('map', { zoomControl: true, minZoom: 11 }).setView(CENTRO, 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      map.on('click', e => {
+        state.selecionando = false;
+        $('#map').classList.remove('selecionando');
+        abrirNova({ lat: e.latlng.lat, lng: e.latlng.lng });
+      });
+      setTimeout(() => map.invalidateSize(), 150);
+      setTimeout(() => map.invalidateSize(), 1000);
+    } else {
+      $('.mapa-wrap').insertAdjacentHTML('afterbegin',
+        '<div class="aviso-mapa"><div><strong>Não foi possível carregar o mapa.</strong><br>Verifique sua conexão com a internet e recarregue a página.</div></div>');
+    }
+
+    function iconePin(prio, atraso) {
+      const critico = prio >= 35;
+      return L.divIcon({
+        className: 'pin-wrap',
+        html: `<div class="pin ${critico ? 'critico' : ''}" style="--c:${corPrioridade(prio)};--d:${atraso}ms"></div>`,
+        iconSize: [30, 30], iconAnchor: [15, 15]
+      });
+    }
+
+    function renderizarMapa() {
+      if (!map) return;
+      markersLayer.clearLayers();
+      const visiveis = ocorrencias.filter(o => !resolvida(o) && (!state.cat || o.categoria_id === Number(state.cat)));
+      visiveis.forEach((o, i) => {
+        const prio = calcularPrioridade(o);
+        const atraso = state.primeiraRender && !reduzMovimento ? 1000 + i * 120 : i * 60;
+        const m = L.marker([o.latitude, o.longitude], { icon: iconePin(prio, atraso), keyboard: false });
+        m.bindTooltip(`<strong>${esc(o.titulo)}</strong><br>Prioridade ${prio}`, { direction: 'top', offset: [0, -14] });
+        m.on('click', () => abrirDetalhes(o.id));
+        m.addTo(markersLayer);
+      });
+    }
+
+    function marcarAlvo(lat, lng, voar) {
+      if (!map) return;
+      removerAlvo();
+      alvoMarker = L.marker([lat, lng], {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'alvo-wrap', html: '<div class="alvo"></div>', iconSize: [34, 34], iconAnchor: [17, 17] })
+      }).addTo(map);
+      if (voar) map.flyTo([lat, lng], 17, { duration: reduzMovimento ? 0 : 1.3 });
+    }
+    function removerAlvo() { if (alvoMarker && map) { map.removeLayer(alvoMarker); } alvoMarker = null; }
+
+    /* =========================================================
+       Painel lateral: resumo, categorias, lista, ranking
+    ========================================================= */
+    function renderizarResumo() {
+      const ativas = ocorrencias.filter(o => !resolvida(o));
+      animarNumero($('#statAtivas'), ativas.length);
+      animarNumero($('#statCriticas'), ativas.filter(o => calcularPrioridade(o) >= 35).length);
+      animarNumero($('#statResolvidas'), ocorrencias.filter(resolvida).length);
+    }
+
+    function renderizarChips() {
+      const total = ocorrencias.length;
+      const chip = (id, label, n) =>
+        `<button type="button" class="chip" data-action="cat" data-cat="${id}" aria-pressed="${String(state.cat) === String(id)}">${label}<small>${n}</small></button>`;
+      $('#chips').innerHTML = chip('', 'Todas', total) + CATEGORIAS.map(c =>
+        chip(c.id, `${c.icone} ${esc(c.nome)}`, ocorrencias.filter(o => o.categoria_id === c.id).length)).join('');
+    }
+
+    function renderizarLista(animar = true) {
+      const box = $('#lista');
+      box.classList.toggle('anima', animar && !reduzMovimento);
+      const filtradas = ocorrencias.filter(o => !state.cat || o.categoria_id === Number(state.cat));
+
+      if (state.aba === 'gestao') {
+        if (state.perfil === 'gestor') { renderizarGestao(box); return; }
+        state.aba = 'ocorrencias';
+      }
+
+      if (state.aba === 'ranking') {
+        const grupos = {};
+        filtradas.filter(o => !resolvida(o)).forEach(o => {
+          const chave = o.bairro || 'Bairro não informado';
+          grupos[chave] = grupos[chave] || { bairro: chave, qtd: 0, total: 0 };
+          grupos[chave].qtd += 1;
+          grupos[chave].total += calcularPrioridade(o);
+        });
+        const ranking = Object.values(grupos).sort((a, b) => b.total - a.total);
+        if (!ranking.length) { box.innerHTML = vazio('Nenhum bairro com ocorrências ativas nesta categoria.'); return; }
+        const max = ranking[0].total || 1;
+        box.innerHTML = ranking.map((r, i) => `
+          <div class="rank" style="--i:${i}">
+            <div class="rank-topo">
+              <div>
+                <span class="rank-pos">#${i + 1}</span>
+                <h3>${esc(r.bairro)}</h3>
+                <small>${r.qtd} ocorrência${r.qtd > 1 ? 's' : ''} ativa${r.qtd > 1 ? 's' : ''}</small>
+              </div>
+              <div class="rank-score">${r.total.toFixed(1)}<small>score acumulado</small></div>
+            </div>
+            <div class="barra"><i style="width:${Math.max(6, r.total / max * 100)}%"></i></div>
+          </div>`).join('');
+        return;
+      }
+
+      const ordenadas = filtradas.slice().sort((a, b) =>
+        (resolvida(a) - resolvida(b)) || (calcularPrioridade(b) - calcularPrioridade(a)));
+      if (!ordenadas.length) { box.innerHTML = vazio('Nenhuma ocorrência nesta categoria.'); return; }
+
+      box.innerHTML = ordenadas.map((o, i) => {
+        const prio = calcularPrioridade(o), cat = getCategoria(o.categoria_id);
+        return `
+          <article class="card ${resolvida(o) ? 'resolvido' : ''}" role="button" tabindex="0" data-action="detalhes" data-id="${o.id}" style="--i:${i}">
+            <div class="card-topo">
+              <span class="cat">${cat.icone} ${esc(cat.nome)}</span>
+              <span class="prio" style="--c:${corPrioridade(prio)}">Prio ${prio}</span>
+            </div>
+            <h3>${esc(o.titulo)}</h3>
+            <p class="end">📍 ${o.bairro ? `<b>${esc(o.bairro)}</b> · ` : ''}${esc(o.rua ? (o.numero ? `${o.rua}, ${o.numero}` : o.rua) : 'Local georreferenciado')}</p>
+            <div class="card-rodape">
+              <span class="status" data-s="${o.status_id}">${esc(getStatusNome(o.status_id))}</span>
+              <span>👍 ${o.confirmacoes.length} confirmaç${o.confirmacoes.length === 1 ? 'ão' : 'ões'}</span>
+            </div>
+          </article>`;
+      }).join('');
+    }
+    const vazio = msg => `<div class="vazio"><span>🔎</span>${esc(msg)}</div>`;
+
+    function atualizarTudo({ animarLista = false } = {}) {
+      renderizarResumo(); renderizarChips(); renderizarLista(animarLista); renderizarMapa();
+    }
+
+    function selecionarCategoria(id) {
+      state.cat = id;
+      renderizarChips(); renderizarLista(true); renderizarMapa();
+    }
+
+    // ---- Aba exclusiva da gestão ----
+    let painelDados = null, painelCarregando = false;
+
+    function atualizarAbaGestao() {
+      const g = state.perfil === 'gestor';
+      $('#abaGestao').hidden = !g;
+      $('#abas').classList.toggle('tres', g);
+      $('#abas').style.setProperty('--n', g ? 3 : 2);
+      if (!g && state.aba === 'gestao') trocarAba('ocorrencias');
+    }
+
+    function painelLocal() {                       // modo demonstração: calcula na tela
+      return {
+        por_status: STATUS_LIST.map(s => ({ status: s.nome, qtd: ocorrencias.filter(o => o.status_id === s.id).length })),
+        por_categoria: CATEGORIAS.map(c => ({ categoria: c.nome, ativas: ocorrencias.filter(o => o.categoria_id === c.id && !resolvida(o)).length })),
+        paradas_3_dias: null, tempo_medio_dias: null,
+        atividade: ocorrencias.flatMap(o => o.historico.filter(h => h.anterior).map(h => ({
+          ocorrencia_id: o.id, titulo: o.titulo, de: h.anterior, para: h.novo, obs: h.obs, por: 'gestão (demo)', data: h.data
+        }))).reverse().slice(0, 15)
+      };
+    }
+
+    async function carregarPainel() {
+      try { painelDados = Auth.modo === 'real' ? await Auth.painel() : painelLocal(); }
+      catch (e) { toast(Auth.mensagemErro(e), 'erro'); painelDados = { erro: true }; }
+    }
+
+    function renderizarGestao(box) {
+      const d = painelDados;
+      if (!d) {
+        box.innerHTML = vazio('Carregando o painel da gestão…');
+        if (!painelCarregando) {
+          painelCarregando = true;
+          carregarPainel().finally(() => { painelCarregando = false; if (state.aba === 'gestao') renderizarLista(false); });
+        }
+        return;
+      }
+      if (d.erro) { box.innerHTML = vazio('Não foi possível carregar o painel. Troque de aba e volte para tentar de novo.'); return; }
+      const quando = x => /^\d{4}-/.test(String(x)) ? new Date(x).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : x;
+      const cards = (d.por_status || []).map((s, i) => `<div class="stat" style="--i:${i}"><b>${s.qtd}</b><span>${esc(s.status)}</span></div>`).join('')
+        + `<div class="stat critico" style="--i:4"><b>${d.paradas_3_dias ?? '—'}</b><span>Sem análise há +3 dias</span></div>`
+        + `<div class="stat" style="--i:5"><b>${d.tempo_medio_dias == null ? '—' : d.tempo_medio_dias + ' d'}</b><span>Tempo médio p/ resolver</span></div>`;
+      const cats = d.por_categoria || [], max = Math.max(1, ...cats.map(c => c.ativas));
+      const fila = ocorrencias.filter(o => !resolvida(o)).sort((a, b) => calcularPrioridade(b) - calcularPrioridade(a)).slice(0, 5);
+      box.innerHTML = `
+        <div class="gestao-grid">${cards}</div>
+        <div class="gestao-tit">Fila de prioridade</div>
+        ${fila.length ? fila.map(o => `<button type="button" class="gestao-item" data-action="detalhes" data-id="${o.id}">
+            <b>${esc(o.titulo)}</b><small>Prio ${calcularPrioridade(o)} · ${esc(getStatusNome(o.status_id))} · ${esc(o.bairro || 'Bairro não informado')}</small></button>`).join('')
+          : '<div class="gestao-item">Nenhuma ocorrência ativa. 🎉</div>'}
+        <div class="gestao-tit">Ativas por categoria</div>
+        ${cats.map(c => `<div class="gestao-item"><b>${esc(c.categoria)}</b> · ${c.ativas}
+            <div class="barra"><i style="width:${c.ativas ? Math.max(6, c.ativas / max * 100) : 0}%"></i></div></div>`).join('')}
+        <div class="gestao-tit">Atividade recente da gestão</div>
+        ${(d.atividade || []).length ? d.atividade.map(a => `<div class="gestao-item"><b>${esc(a.titulo)}</b>
+            <small>${esc(a.de)} → ${esc(a.para)} · por @${esc(a.por)} · ${esc(quando(a.data))}</small>
+            ${a.obs ? `<small>${esc(a.obs)}</small>` : ''}</div>`).join('')
+          : '<div class="gestao-item">Nenhuma alteração de status ainda.</div>'}`;
+    }
+
+    function trocarAba(aba) {
+      if (aba === 'gestao' && state.perfil !== 'gestor') aba = 'ocorrencias';
+      if (aba === 'gestao') painelDados = null;
+      state.aba = aba;
+      $('#abas').dataset.ativa = aba;
+      $$('#abas button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.aba === aba)));
+      renderizarLista(true);
+    }
+
+    function trocarPerfil(p) {
+      state.perfil = p;
+      $$('.perfil button').forEach(b => b.classList.toggle('ativo', b.dataset.perfil === p));
+      atualizarAbaGestao();
+      toast(p === 'gestor' ? 'Modo gestor: você pode alterar status e ocultar fotos.' : 'Modo cidadão ativado.');
+    }
+
+    /* =========================================================
+       Modais
+    ========================================================= */
+    function abrirModal(id) { $('#' + id).classList.add('open'); }
+    function fecharModal(id) { $('#' + id).classList.remove('open'); }
+
+    function abrirDetalhes(id) {
+      const o = ocorrencias.find(x => x.id === id);
+      if (!o) return;
+      const prio = calcularPrioridade(o), status = getStatusNome(o.status_id), cat = getCategoria(o.categoria_id);
+      const jaConfirmou = o.confirmacoes.includes(usuarioId);
+      const ehAutor = o.usuario_id === usuarioId;
+      const gestor = state.perfil === 'gestor';
+
+      $('#detalheCategoria').textContent = `${cat.icone} ${cat.nome} • #${o.id}`;
+
+      const fotos = o.midias.filter(m => !m.removida);
+      const htmlFotos = fotos.length ? `<div class="fotos ${fotos.length > 1 ? 'multi' : ''}">` + fotos.map(m => `
+        <div class="foto">
+          <img src="${esc(m.url_foto)}" alt="Foto da ocorrência" loading="lazy" />
+          ${gestor ? `<button type="button" data-action="ocultar-midia" data-id="${o.id}" data-midia="${m.id}">Ocultar foto</button>` : ''}
+        </div>`).join('') + '</div>' : '<p class="nota">Nenhuma foto anexada.</p>';
+
+      const acao = !ehAutor && status !== 'resolvido'
+        ? `<button type="button" class="btn-bloco ${jaConfirmou ? 'btn-cinza' : 'btn-amber'}" data-action="confirmar" data-id="${o.id}">
+             ${jaConfirmou ? '✓ Você confirmou este problema (desfazer)' : '👍 Confirmar que este problema existe'}</button>`
+        : `<p class="nota">${ehAutor ? 'Você é o autor deste registro e não pode confirmá-lo.' : 'Ocorrência encerrada.'}</p>`;
+
+      const painelGestor = gestor ? `
+        <div class="gestor">
+          <h4>Despacho do gestor</h4>
+          <select id="selectNovoStatus" class="campo">
+            ${STATUS_LIST.map(s => `<option value="${s.id}" ${s.id === o.status_id ? 'selected' : ''}>${esc(s.nome.toUpperCase())}</option>`).join('')}
+          </select>
+          <input id="obsGestor" class="campo" type="text" maxlength="1000" placeholder="Observação técnica para o histórico" />
+          <button type="button" class="btn-bloco" style="background:var(--green);color:#fff" data-action="mudar-status" data-id="${o.id}">Atualizar status e gravar histórico</button>
+        </div>` : '';
+
+      $('#detalheCorpo').innerHTML = `
+        <div>
+          <h3 class="detalhe-titulo">${esc(o.titulo)}</h3>
+          <p class="detalhe-end">📍 ${esc(linhaEndereco(o))}${o.cep ? ` · CEP ${esc(o.cep)}` : ''} · ${CIDADE} - ${UF}</p>
+          <p class="autor">Registrado por <b>@${esc(o.autor || 'cidadão')}</b></p>
+        </div>
+        <p style="font-size:14px;color:var(--ink-2);line-height:1.55">${esc(o.descricao || 'Sem descrição detalhada.')}</p>
+        <div class="tri">
+          <div><span>Status</span><strong>${esc(status)}</strong></div>
+          <div><span>Confirmações</span><strong>${o.confirmacoes.length}</strong></div>
+          <div><span>Prioridade</span><strong style="color:${corPrioridade(prio)}">${prio}</strong></div>
+        </div>
+        ${htmlFotos}
+        ${acao}
+        ${painelGestor}
+        <div class="hist">
+          <h4>Histórico</h4>
+          ${o.historico.map(h => `
+            <div class="hist-item">
+              <div><span>${h.anterior ? `${esc(h.anterior)} → ${esc(h.novo)}` : `Criado como ${esc(h.novo)}`}</span><span>${esc(h.data)}</span></div>
+              ${h.obs ? `<p>${esc(h.obs)}</p>` : ''}
+            </div>`).join('')}
+        </div>`;
+      abrirModal('modalDetalhes');
+    }
+
+    async function toggleConfirmacao(id) {
+      const o = ocorrencias.find(x => x.id === id); if (!o) return;
+      if (Auth.modo === 'real') {
+        try {
+          if (o.confirmacoes.includes(usuarioId)) await Auth.desfazer(id); else await Auth.confirmar(id);
+          await recarregar();
+        } catch (e) { toast(Auth.mensagemErro(e), 'erro'); return; }
+        abrirDetalhes(id); return;
+      }
+      const i = o.confirmacoes.indexOf(usuarioId);
+      if (i === -1) o.confirmacoes.push(usuarioId); else o.confirmacoes.splice(i, 1);
+      atualizarTudo(); abrirDetalhes(id);
+    }
+
+    async function executarMudarStatus(id) {
+      const o = ocorrencias.find(x => x.id === id); if (!o) return;
+      const novoId = Number($('#selectNovoStatus').value);
+      const obs = $('#obsGestor').value.trim();
+      if (novoId === o.status_id) { toast('Escolha um status diferente do atual.', 'erro'); return; }
+      if (Auth.modo === 'real') {
+        try {
+          await Auth.mudarStatus({ ocorrenciaId: id, novoStatusId: novoId, observacao: obs || null });
+          await recarregar();
+        } catch (e) { toast(Auth.mensagemErro(e), 'erro'); return; }
+        abrirDetalhes(id); toast('Status atualizado e registrado no histórico.'); return;
+      }
+      o.historico.push({ anterior: getStatusNome(o.status_id), novo: getStatusNome(novoId), obs: obs || 'Alterado pelo gestor', data: agora() });
+      o.status_id = novoId;
+      atualizarTudo(); abrirDetalhes(id);
+      toast('Status atualizado e registrado no histórico.');
+    }
+
+    async function moderarMidia(oid, mid) {
+      if (Auth.modo === 'real') {
+        try { await Auth.ocultarMidia(mid); await recarregar(); }
+        catch (e) { toast(Auth.mensagemErro(e), 'erro'); return; }
+        abrirDetalhes(oid); return;
+      }
+      const m = ocorrencias.find(x => x.id === oid)?.midias.find(x => x.id === mid);
+      if (m) m.removida = true;
+      abrirDetalhes(oid);
+    }
+
+    /* =========================================================
+       CEP → rua e bairro → posição no mapa
+    ========================================================= */
+    const fCep = $('#fCep'), fRua = $('#fRua'), fBairro = $('#fBairro'), fNumero = $('#fNumero');
+
+    async function fetchJSON(url, ms = 9000) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), ms);
+      try {
+        const r = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+        if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+        return await r.json();
+      } finally { clearTimeout(t); }
+    }
+
+    // 1) Dados do CEP: ViaCEP (principal) → BrasilAPI (reserva)
+    async function consultarViaCEP(cep) {
+      const d = await fetchJSON(`https://viacep.com.br/ws/${cep}/json/`);
+      if (d.erro) { const e = new Error('nao_encontrado'); e.code = 'nao_encontrado'; throw e; }
+      return { cep: d.cep || fmtCep(cep), rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' };
+    }
+    async function consultarBrasilAPI(cep) {
+      const d = await fetchJSON(`https://brasilapi.com.br/api/cep/v2/${cep}`);
+      const c = d.location && d.location.coordinates;
+      return {
+        cep: fmtCep(cep), rua: d.street || '', bairro: d.neighborhood || '', cidade: d.city || '', uf: d.state || '',
+        lat: c ? parseFloat(c.latitude) : NaN, lng: c ? parseFloat(c.longitude) : NaN
+      };
+    }
+    // Bases extras: cobrem CEPs novos que o ViaCEP e a BrasilAPI v2 ainda não têm
+    async function consultarOpenCEP(cep) {
+      const d = await fetchJSON(`https://opencep.com/v1/${cep}`);
+      if (!d || d.erro || !(d.localidade || d.logradouro)) { const e = new Error('nao_encontrado'); e.status = 404; throw e; }
+      return { cep: fmtCep(cep), rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' };
+    }
+    async function consultarAwesomeCEP(cep) {
+      const d = await fetchJSON(`https://cep.awesomeapi.com.br/json/${cep}`);
+      if (!d || d.status === 404 || !(d.city || d.address)) { const e = new Error('nao_encontrado'); e.status = 404; throw e; }
+      return {
+        cep: fmtCep(cep), rua: d.address || '', bairro: d.district || '', cidade: d.city || '', uf: d.state || '',
+        lat: parseFloat(d.lat), lng: parseFloat(d.lng)
+      };
+    }
+    async function consultarBrasilV1(cep) {
+      const d = await fetchJSON(`https://brasilapi.com.br/api/cep/v1/${cep}`);
+      return { cep: fmtCep(cep), rua: d.street || '', bairro: d.neighborhood || '', cidade: d.city || '', uf: d.state || '' };
+    }
+
+    // Tenta uma base após a outra; só diz "não encontrado" se TODAS responderam que não existe
+    async function consultarCEP(cep) {
+      const fontes = [consultarViaCEP, consultarBrasilAPI, consultarOpenCEP, consultarAwesomeCEP, consultarBrasilV1];
+      let respostasNaoEncontrado = 0, falhasRede = 0;
+      for (const fonte of fontes) {
+        try { return await fonte(cep); }
+        catch (e) {
+          if (e.code === 'nao_encontrado' || e.status === 404 || e.status === 400) respostasNaoEncontrado++;
+          else falhasRede++;
+        }
+      }
+      const naoEncontrado = respostasNaoEncontrado > 0 && falhasRede === 0 || respostasNaoEncontrado >= 3;
+      const err = new Error(naoEncontrado ? 'nao_encontrado' : 'rede');
+      err.code = naoEncontrado ? 'nao_encontrado' : 'rede';
+      throw err;
+    }
+
+    // 2) Nominatim (OpenStreetMap) — limite de 1 requisição por segundo
+    let ultimaNominatim = 0;
+    async function nominatim(rota, params) {
+      const espera = 1100 - (Date.now() - ultimaNominatim);
+      if (espera > 0) await sleep(espera);
+      ultimaNominatim = Date.now();
+      const qs = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'pt-BR', ...params });
+      try { return await fetchJSON(`https://nominatim.openstreetmap.org/${rota}?${qs}`); }
+      finally { ultimaNominatim = Date.now(); }
+    }
+
+    const bairroCombina = (addr, bairro) => {
+      if (!addr || !bairro) return false;
+      const alvo = norm(bairro);
+      return ['suburb', 'neighbourhood', 'city_district', 'quarter', 'village', 'hamlet']
+        .some(k => addr[k] && (norm(addr[k]) === alvo || norm(addr[k]).includes(alvo) || alvo.includes(norm(addr[k]))));
+    };
+
+    async function geocodificar(d) {
+      const vb = { viewbox: `${LIM.oeste},${LIM.norte},${LIM.leste},${LIM.sul}`, bounded: '1', countrycodes: 'br', limit: '10' };
+      const semTipo = (d.rua || '').replace(/^(rua|avenida|av\.?|travessa|alameda|pra[cç]a|rodovia|estrada|viela|beco|via)\s+/i, '').trim();
+      const passos = [];
+      if (d.rua) {
+        passos.push({ params: { street: d.rua, city: CIDADE, state: 'Bahia', country: 'Brasil' }, nivel: 'rua' });
+        passos.push({ params: { q: `${semTipo}, ${d.bairro ? d.bairro + ', ' : ''}${CIDADE}, Bahia, Brasil` }, nivel: 'rua' });
+      }
+      if (d.bairro) passos.push({ params: { q: `${d.bairro}, ${CIDADE}, Bahia, Brasil` }, nivel: 'bairro' });
+
+      for (const p of passos) {
+        try {
+          const res = await nominatim('search', { ...vb, ...p.params });
+          const ok = (Array.isArray(res) ? res : []).filter(r => dentro(parseFloat(r.lat), parseFloat(r.lon)));
+          if (!ok.length) continue;
+          const exato = p.nivel === 'rua' ? ok.find(r => bairroCombina(r.address, d.bairro)) : null;
+          const escolhido = exato || ok[0];
+          return {
+            lat: parseFloat(escolhido.lat), lng: parseFloat(escolhido.lon),
+            precisao: p.nivel === 'bairro' ? 'bairro' : (exato || !d.bairro ? 'exata' : 'rua')
+          };
+        } catch (e) { /* tenta o próximo passo */ }
+      }
+      // reserva: coordenadas fornecidas pela BrasilAPI
+      if (dentro(d.lat, d.lng)) return { lat: d.lat, lng: d.lng, precisao: 'rua' };
+      return null;
+    }
+
+    function setCepStatus(estado, html) {
+      const el = $('#cepStatus');
+      el.dataset.estado = estado;
+      el.classList.remove('shake');
+      if (estado === 'loading') el.innerHTML = `<span class="spinner"></span><span>${html}</span>`;
+      else if (estado === 'idle') el.innerHTML = `<span>💡</span><span>${html || 'Digite o CEP (8 números) para preencher rua e bairro, ou escreva a rua e o bairro direto nos campos abaixo.'}</span>`;
+      else el.innerHTML = `<span>${{ ok: '✅', erro: '⚠️', aviso: '📍', manual: 'ℹ️' }[estado] || ''}</span><span>${html}</span>`;
+    }
+    function abalarStatus() {
+      const el = $('#cepStatus'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    }
+
+    // Rua e bairro ficam sempre editáveis (o CEP só ajuda a preencher)
+    function travarEndereco() { fRua.readOnly = false; fBairro.readOnly = false; }
+    let enderecoAuto = false, timerEnd = null;   // enderecoAuto: texto veio do CEP/mapa (não foi digitado)
+    function preencherEndereco(rua, bairro) {
+      enderecoAuto = !!(rua || bairro);
+      fRua.value = rua || ''; fBairro.value = bairro || '';
+      [fRua, fBairro].forEach(el => { el.classList.remove('flash'); void el.offsetWidth; if (el.value) el.classList.add('flash'); });
+    }
+    function limparLocal() {
+      state.local = null;
+      removerAlvo();
+      $('#alertaDuplicata').classList.remove('show');
+    }
+
+    async function buscarCEP(cep8) {
+      const id = ++buscaId;
+      limparLocal();
+      preencherEndereco('', ''); travarEndereco(true);
+      setCepStatus('loading', 'Consultando CEP…');
+
+      let dados;
+      try { dados = await consultarCEP(cep8); }
+      catch (e) {
+        if (id !== buscaId) return;
+        if (e.code === 'nao_encontrado') travarEndereco(false);   // libera rua/bairro para ajuste manual
+        setCepStatus('erro', e.code === 'nao_encontrado'
+          ? 'Esse CEP não está nas bases de consulta (pode ser um CEP novo). Confira os números ou use “marcar o ponto no mapa”: rua e bairro são preenchidos pelo local.'
+          : 'Não consegui consultar o CEP agora. Verifique sua conexão e tente novamente.');
+        return;
+      }
+      if (id !== buscaId) return;
+
+      if (norm(dados.cidade) !== norm(CIDADE) || String(dados.uf).toUpperCase() !== UF) {
+        setCepStatus('erro', `Esse CEP é de ${esc(dados.cidade || 'outra cidade')}${dados.uf ? ' - ' + esc(dados.uf) : ''}. O painel atende somente ${CIDADE} - ${UF}.`);
+        return;
+      }
+
+      preencherEndereco(dados.rua, dados.bairro);
+      if (!dados.rua && !dados.bairro) {
+        travarEndereco(false);
+        setCepStatus('manual', 'Esse é um CEP geral da cidade, sem rua cadastrada. Use “marcar o ponto no mapa” para indicar o local exato.');
+        return;
+      }
+
+      setCepStatus('loading', 'Rua e bairro encontrados. Localizando no mapa…');
+      const geo = await geocodificar(dados);
+      if (id !== buscaId) return;
+      if (!geo) {
+        setCepStatus('aviso', 'Encontrei a rua e o bairro, mas não consegui posicioná-los no mapa. Use “marcar o ponto no mapa”.');
+        return;
+      }
+      state.local = { lat: geo.lat, lng: geo.lng, origem: 'cep', precisao: geo.precisao, cep: dados.cep };
+      marcarAlvo(geo.lat, geo.lng, true);
+      const msg = {
+        exata: `<strong>${esc(dados.rua || dados.bairro)}</strong>${dados.bairro && dados.rua ? ` — ${esc(dados.bairro)}` : ''}. Endereço confirmado no mapa.`,
+        rua: `<strong>${esc(dados.rua)}</strong> localizada no mapa. A posição pode variar ao longo da rua; ajuste em “marcar o ponto no mapa” se precisar.`,
+        bairro: `Posição aproximada pelo bairro <strong>${esc(dados.bairro)}</strong>. Para maior precisão, use “marcar o ponto no mapa”.`
+      }[geo.precisao];
+      setCepStatus('ok', msg);
+      verificarProximidade();
+    }
+
+    // Rua e/ou bairro digitados à mão → localiza no mapa (sem precisar de CEP)
+    async function localizarPorEndereco() {
+      const rua = fRua.value.trim(), bairro = fBairro.value.trim();
+      if (rua.length < 3 && bairro.length < 3) return;
+      if (state.local && state.local.origem === 'mapa') return;   // não move o ponto que a pessoa marcou
+      const id = ++buscaId;
+      setCepStatus('loading', 'Localizando o endereço no mapa…');
+      const geo = await geocodificar({ rua, bairro });
+      if (id !== buscaId) return;
+      if (!geo) {
+        setCepStatus('aviso', 'Não consegui posicionar esse endereço no mapa. Confira o nome da rua e do bairro ou use “marcar o ponto no mapa”.');
+        return;
+      }
+      state.local = { lat: geo.lat, lng: geo.lng, origem: 'endereco', precisao: geo.precisao };
+      marcarAlvo(geo.lat, geo.lng, true);
+      setCepStatus('ok', geo.precisao === 'bairro'
+        ? `Posição aproximada pelo bairro <strong>${esc(bairro)}</strong>. Digite também a rua ou ajuste em “marcar o ponto no mapa”.`
+        : `<strong>${esc(rua || bairro)}</strong> localizada no mapa. A posição pode variar ao longo da rua; ajuste em “marcar o ponto no mapa” se precisar.`);
+      verificarProximidade();
+    }
+
+    // Clique no mapa → descobre rua, bairro e CEP (geocodificação reversa)
+    async function localPorPonto(lat, lng) {
+      const id = ++buscaId;
+      limparLocal();
+      if (!dentro(lat, lng)) {
+        setCepStatus('erro', `Esse ponto fica fora de ${CIDADE}. Clique em um local dentro da cidade.`);
+        abalarStatus();
+        return;
+      }
+      state.local = { lat, lng, origem: 'mapa', precisao: 'ponto' };
+      marcarAlvo(lat, lng, false);
+      fCep.value = ''; preencherEndereco('', ''); travarEndereco(false);
+      setCepStatus('loading', 'Identificando rua e bairro do ponto…');
+      verificarProximidade();
+      try {
+        const r = await nominatim('reverse', { lat: lat.toFixed(6), lon: lng.toFixed(6), zoom: '18' });
+        if (id !== buscaId) return;
+        const a = (r && r.address) || {};
+        const cidade = a.city || a.town || a.municipality || a.village || '';
+        if (cidade && norm(cidade) !== norm(CIDADE)) {
+          limparLocal();
+          setCepStatus('erro', `Esse ponto fica em ${esc(cidade)}. O painel atende somente ${CIDADE} - ${UF}.`);
+          abalarStatus();
+          return;
+        }
+        const rua = a.road || a.pedestrian || a.footway || a.path || '';
+        const bairro = a.suburb || a.neighbourhood || a.city_district || a.quarter || '';
+        const cep = String(a.postcode || '').replace(/\D/g, '');
+        if (cep.length === 8) { fCep.value = fmtCep(cep); state.local.cep = fmtCep(cep); }
+        preencherEndereco(rua, bairro);
+        setCepStatus('ok', rua || bairro
+          ? 'Ponto marcado no mapa. Confira rua e bairro e corrija se precisar.'
+          : 'Ponto marcado, mas não encontrei rua ou bairro. Preencha manualmente.');
+      } catch (e) {
+        if (id !== buscaId) return;
+        setCepStatus('aviso', 'Ponto marcado, mas não consegui identificar a rua. Preencha rua e bairro manualmente.');
+      }
+    }
+
+    /* =========================================================
+       Formulário de nova ocorrência
+    ========================================================= */
+    const form = $('#formNova');
+
+    function montarCamposForm() {
+      $('#catGrid').innerHTML = CATEGORIAS.map(c => `
+        <label class="opt"><input type="radio" name="categoria" value="${c.id}" required /><span>${c.icone} ${esc(c.nome)}</span></label>`).join('');
+      $('#gravGrid').innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <label class="opt"><input type="radio" name="gravidade" value="${n}" ${n === 4 ? 'checked' : ''} /><span>${n}</span></label>`).join('');
+      atualizarGravidadeTexto();
+    }
+    function atualizarGravidadeTexto() {
+      const v = form.querySelector('input[name="gravidade"]:checked')?.value || 4;
+      $('#gravTxt').textContent = GRAVIDADES[v];
+    }
+
+    function resetarForm() {
+      buscaId++;
+      form.reset();
+      limparFotos();
+      limparLocal();
+      clearTimeout(timerEnd); enderecoAuto = false;
+      setCepStatus('idle');
+      atualizarGravidadeTexto();
+    }
+
+    function abrirNova(ponto) {
+      abrirModal('modalNova');
+      if (ponto) localPorPonto(ponto.lat, ponto.lng);
+      else if (!$('#cepStatus').innerHTML) setCepStatus('idle');
+      setTimeout(() => { if (!ponto) (form.categoria.value ? fCep : form.querySelector('input[name="categoria"]')).focus({ preventScroll: true }); }, 350);
+    }
+    function cancelarNova() { fecharModal('modalNova'); resetarForm(); }
+
+    function verificarProximidade() {
+      const alerta = $('#alertaDuplicata');
+      const cat = Number(form.querySelector('input[name="categoria"]:checked')?.value || 0);
+      const l = state.local;
+      if (!l || !cat) { alerta.classList.remove('show'); return; }
+      const prox = ocorrencias.find(o => !resolvida(o) && o.categoria_id === cat && distanciaM(o.latitude, o.longitude, l.lat, l.lng) < 150);
+      if (prox) {
+        alerta.innerHTML = `<strong>⚠️ Parece que já existe um registro igual por perto:</strong> “${esc(prox.titulo)}”. Que tal confirmá-lo em vez de duplicar?`;
+        alerta.classList.add('show');
+      } else alerta.classList.remove('show');
+    }
+
+    async function salvarOcorrencia(e) {
+      e.preventDefault();
+      if (publicando) return;
+      if (!form.categoria.value) { toast('Escolha uma categoria.', 'erro'); return; }
+      const titulo = $('#fTitulo').value.trim();
+      if (titulo.length < 5) { $('#fTitulo').focus(); toast('O título precisa ter pelo menos 5 caracteres.', 'erro'); return; }
+      if (!state.local && (fRua.value.trim().length >= 3 || fBairro.value.trim().length >= 3)) {
+        clearTimeout(timerEnd); await localizarPorEndereco();
+      }
+      if (!state.local) {
+        setCepStatus('erro', `Informe o CEP, digite a rua e o bairro de ${CIDADE} ou marque o ponto no mapa para continuar.`);
+        abalarStatus(); fCep.focus(); return;
+      }
+      if (fotos.some(f => f.carregando)) { toast('Aguarde as fotos terminarem de carregar.', 'erro'); return; }
+
+      const rua = fRua.value.trim(), numero = fNumero.value.trim(), bairro = fBairro.value.trim();
+      const cep = state.local.cep || (fCep.value.replace(/\D/g, '').length === 8 ? fCep.value : '');
+      const ruaNum = rua ? (numero ? `${rua}, ${numero}` : rua) : '';
+      const baseEnd = [ruaNum, bairro].filter(Boolean).join(' - ');
+      const endereco = (baseEnd ? baseEnd + (cep ? ` (CEP ${cep})` : '') : (cep ? `CEP ${cep}` : '')).trim().slice(0, 200);
+      const descricao = $('#fDescricao').value.trim();
+      const gravidade = Number(form.gravidade.value);
+      const categoriaId = Number(form.categoria.value);
+      const arquivos = fotos.filter(f => f.file).map(f => f.file);
+
+      const btn = $('#btnPublicar');
+      publicando = true; btn.disabled = true;
+      btn.textContent = arquivos.length ? 'Enviando fotos…' : 'Publicando…';
+      try {
+        let idNovo, urls = [], avisos = [];
+        if (Auth.modo === 'real') {
+          const r = await Auth.criarOcorrencia({
+            titulo, descricao: descricao || null, gravidade,
+            latitude: state.local.lat, longitude: state.local.lng,
+            endereco: endereco || null, categoriaId, arquivosFoto: arquivos,
+            rua: rua || null, numero: numero || null, bairro: bairro || null, cep: cep || null
+          });
+          idNovo = r.id; urls = r.urls || []; avisos = r.avisos || [];
+        } else {
+          idNovo = Math.max(100, ...ocorrencias.map(o => o.id)) + 1;
+          urls = await Promise.all(arquivos.map(blobParaDataURL));
+        }
+
+        const nova = {
+          id: idNovo, usuario_id: usuarioId, autor: state.usuario.username,
+          categoria_id: categoriaId, status_id: 1, titulo, descricao, gravidade,
+          latitude: state.local.lat, longitude: state.local.lng,
+          rua, numero, bairro, cep, endereco,
+          confirmacoes: [],
+          midias: urls.map((u, i) => ({ id: i + 1, url_foto: u, removida: false })),
+          historico: [{ anterior: null, novo: 'registrado', obs: 'Ocorrência registrada', data: agora() }]
+        };
+        if (Auth.modo === 'real') await recarregar(); else ocorrencias.unshift(nova);
+        state.primeiraRender = false;
+        fecharModal('modalNova');
+        resetarForm();
+        state.cat = '';
+        atualizarTudo({ animarLista: true });
+        if (map) map.flyTo([nova.latitude, nova.longitude], 17, { duration: reduzMovimento ? 0 : 1.2 });
+        toast(avisos.length ? avisos[0] : 'Ocorrência publicada! Obrigado por cuidar da cidade.');
+      } catch (err) {
+        toast(Auth.mensagemErro(err), 'erro');
+      } finally {
+        publicando = false; btn.disabled = false; btn.textContent = 'Publicar ocorrência';
+      }
+    }
+
+    /* =========================================================
+       Fotos do local (opcionais)
+    ========================================================= */
+    const MAX_FOTOS = 3;
+    const MAX_ORIGINAL = 25 * 1024 * 1024;               // antes da compressão
+    const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+    let fotos = [];                                       // { id, file, url, carregando, animado }
+    let fotoSeq = 0;
+    let publicando = false;
+
+    function carregarImg(arquivo) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(arquivo), img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagem')); };
+        img.src = url;
+      });
+    }
+
+    // Reduz para no máx. 1600 px em JPEG. Isso também apaga EXIF (GPS, modelo do aparelho).
+    async function comprimirImagem(arquivo, maxLado = 1600, qualidade = 0.82) {
+      let img = null;
+      if (window.createImageBitmap) {
+        try { img = await createImageBitmap(arquivo, { imageOrientation: 'from-image' }); } catch (e) { img = null; }
+      }
+      if (!img) img = await carregarImg(arquivo);
+      const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+      if (!w || !h) throw new Error('imagem');
+      const k = Math.min(1, maxLado / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * k)); canvas.height = Math.max(1, Math.round(h * k));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (img.close) img.close();
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', qualidade));
+      if (!blob || blob.size > 5 * 1024 * 1024) throw new Error('imagem');
+      return new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    }
+
+    function blobParaDataURL(arquivo) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('leitura'));
+        r.readAsDataURL(arquivo);
+      });
+    }
+
+    function renderizarFotos() {
+      $('#thumbs').innerHTML = fotos.map(f => f.carregando
+        ? `<div class="thumb proc"><span class="spinner"></span></div>`
+        : `<div class="thumb ${f.animado ? '' : 'novo'}"><img src="${esc(f.url)}" alt="Foto ${f.id} selecionada" />
+             <button type="button" data-action="remover-foto" data-id="${f.id}" aria-label="Remover foto">&times;</button></div>`).join('');
+      fotos.forEach(f => { if (!f.carregando) f.animado = true; });
+      const cheio = fotos.length >= MAX_FOTOS;
+      $('#btnFotos').disabled = cheio;
+      $('#btnFotos').firstElementChild.textContent = cheio ? `📷 Limite de ${MAX_FOTOS} fotos atingido` : `📷 Adicionar fotos${fotos.length ? ` (${fotos.length}/${MAX_FOTOS})` : ''}`;
+    }
+
+    async function adicionarFotos(lista) {
+      for (const arq of Array.from(lista || [])) {
+        if (fotos.length >= MAX_FOTOS) { toast(`Você pode enviar até ${MAX_FOTOS} fotos.`, 'erro'); break; }
+        if (!TIPOS_FOTO.includes(arq.type)) { toast('Formato não aceito. Use JPG, PNG ou WebP.', 'erro'); continue; }
+        if (arq.size > MAX_ORIGINAL) { toast('Essa foto é muito grande (máximo 25 MB).', 'erro'); continue; }
+        const item = { id: ++fotoSeq, file: null, url: '', carregando: true, animado: false };
+        fotos.push(item); renderizarFotos();
+        try {
+          const arquivo = await comprimirImagem(arq);
+          if (!fotos.includes(item)) continue;           // formulário foi cancelado enquanto processava
+          item.file = arquivo; item.url = URL.createObjectURL(arquivo); item.carregando = false;
+        } catch (err) {
+          fotos = fotos.filter(f => f !== item);
+          toast('Não consegui ler essa imagem. Tente outra.', 'erro');
+        }
+        renderizarFotos();
+      }
+      $('#fFotos').value = '';
+    }
+
+    function removerFoto(id) {
+      const f = fotos.find(x => x.id === id);
+      if (f && f.url) URL.revokeObjectURL(f.url);
+      fotos = fotos.filter(x => x.id !== id);
+      renderizarFotos();
+    }
+    function limparFotos() {
+      fotos.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
+      fotos = []; renderizarFotos();
+    }
+
+    /* =========================================================
+       Login, telefone e nome de usuário
+    ========================================================= */
+    class ErroAmigavel extends Error {}
+    const RESERVADOS = ['admin', 'administrador', 'gestor', 'gestao', 'moderador', 'prefeitura', 'prefeito', 'suporte', 'sistema',
+      'oficial', 'root', 'anonimo', 'deolhonarua', 'teixeiradefreitas', 'defesacivil', 'samu', 'policia', 'ajuda'];
+    const RE_USER = /^[a-z][a-z0-9_]{2,19}$/;
+    const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    function normalizarTelefone(v) {
+      let d = String(v || '').replace(/\D/g, '');
+      if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+      if (d.length !== 10 && d.length !== 11) return null;
+      if (parseInt(d.slice(0, 2), 10) < 11) return null;
+      if (d.length === 11 && d[2] !== '9') return null;
+      return '+55' + d;
+    }
+    function mascaraTel(v) {
+      const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+      if (!d) return '';
+      if (d.length <= 2) return `(${d}`;
+      if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    }
+    function senhaValida(s) { return s.length >= 8 && /[A-Za-z]/.test(s) && /\d/.test(s); }
+    function forcaSenha(s) {
+      let n = 0;
+      if (s.length >= 8) n++;
+      if (s.length >= 12) n++;
+      if (/[A-Za-z]/.test(s) && /\d/.test(s)) n++;
+      if (/[A-Z]/.test(s) && /[^A-Za-z0-9]/.test(s)) n++;
+      return n;
+    }
+
+    function mensagemErro(e) {
+      if (e instanceof ErroAmigavel) return e.message;
+      if (e) console.error('[De Olho na Rua]', e);
+      const bruto = String((e && (e.message || e.details || e.hint)) || e || '');
+      const m = bruto.toLowerCase();
+      if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
+      if (m.includes('email not confirmed')) return 'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';
+      if (m.includes('database error saving new user') || m.includes('already registered')) return 'Não foi possível criar a conta. Verifique se o e-mail e o telefone já não estão cadastrados.';
+      if (m.includes('username_em_uso')) return 'Esse nome de usuário acabou de ser escolhido por outra pessoa. Tente outro.';
+      if (m.includes('username_reservado')) return 'Esse nome não está disponível.';
+      if (m.includes('username_invalido')) return 'Nome de usuário inválido. Use 3 a 20 letras minúsculas, números ou _.';
+      if (m.includes('username_ja_definido')) return 'Seu nome de usuário já foi definido e não pode ser alterado.';
+      if (m.includes('telefone_em_uso')) return 'Esse telefone já está cadastrado em outra conta.';
+      if (m.includes('telefone_invalido') || m.includes('telefone_obrigatorio')) return 'Informe um telefone válido com DDD.';
+      if (m.includes('limite_fotos')) return 'Cada ocorrência aceita no máximo 3 fotos.';
+      if (m.includes('nome de usuário antes')) return 'Defina seu nome de usuário antes de registrar ocorrências.';
+      if (m.includes('fora de teixeira')) return 'Esse local fica fora de Teixeira de Freitas. Ajuste o ponto no mapa.';
+      if (m.includes('cep inválido')) return 'CEP inválido. Confira os 8 números.';
+      if (m.includes('já confirmou') || m.includes('já está nesse status')) return String(e.message);
+      if (m.includes('apenas gestores')) return 'Somente gestores podem fazer isso.';
+      if (m.includes('row-level security') || m.includes('permission denied')) return 'Você não tem permissão para esta ação.';
+      if (m.includes('rate limit') || m.includes('too many')) return 'Muitas tentativas. Aguarde um pouco e tente novamente.';
+      if (m.includes('failed to fetch') || m.includes('network') || m.includes('abort')) return 'Sem conexão com o servidor. Verifique a internet e tente novamente.';
+      if (m.includes('formato inválido') || m.includes('excede o limite')) return String(e.message);
+      if (m.includes('could not find the function') || m.includes('schema cache')) return 'Função do banco desatualizada. Execute o arquivo banco_de_olho_na_rua.sql no Supabase.';
+      if (m.includes('título deve ter')) return 'O título deve ter entre 5 e 120 caracteres.';
+      if (m.includes('categoria inválida')) return 'Selecione uma categoria válida.';
+      if (m.includes('gravidade inválida')) return 'Selecione uma gravidade válida (1 a 5).';
+      if (m.includes('coordenadas inválidas')) return 'Localização inválida. Marque novamente no mapa ou busque o CEP.';
+      if (m.includes('perfil do usuário não encontrado')) return 'Perfil não encontrado. Saia e entre novamente na sua conta.';
+      if (m.includes('jwt') || m.includes('autenticação necessária') || m.includes('not authenticated')) return 'Sua sessão expirou. Saia e entre novamente.';
+      if (m.includes('bucket') || m.includes('storage')) return 'Erro ao enviar a foto para o armazenamento. Tente publicar sem foto ou verifique o bucket.';
+      return bruto ? `Erro ao processar: ${bruto}` : 'Algo deu errado. Tente novamente em instantes.';
+    }
+
+    // ---- Modo demonstração: contas salvas só neste navegador ----
+    const memoria = {};
+    const store = {
+      ler(k, padrao) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch (e) { return k in memoria ? memoria[k] : padrao; } },
+      gravar(k, v) { memoria[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* segue em memória */ } }
+    };
+    const rid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    async function sha256(txt) {
+      if (window.crypto && crypto.subtle) {
+        const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+        return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 5381; for (const c of txt) h = ((h << 5) + h + c.charCodeAt(0)) | 0;
+      return 'x' + (h >>> 0).toString(16);
+    }
+    const sessaoDemo = c => ({ id: c.id, email: c.email, username: c.username || null, precisaTelefone: false });
+
+    const AuthDemo = {
+      modo: 'demo',
+      mensagemErro,
+      async sessao() {
+        const id = store.ler('dor_sessao', null);
+        const c = id && store.ler('dor_contas', []).find(x => x.id === id);
+        return c ? sessaoDemo(c) : null;
+      },
+      async cadastrar({ email, senha, telefone }) {
+        const contas = store.ler('dor_contas', []);
+        const em = email.trim().toLowerCase(), tel = normalizarTelefone(telefone);
+        if (contas.some(c => c.email === em || c.telefone === tel)) {
+          throw new ErroAmigavel('Não foi possível criar a conta. Verifique se o e-mail e o telefone já não estão cadastrados.');
+        }
+        const sal = rid();
+        const conta = { id: 'u-' + rid(), email: em, telefone: tel, sal, hash: await sha256(sal + senha), username: null };
+        contas.push(conta);
+        store.gravar('dor_contas', contas); store.gravar('dor_sessao', conta.id);
+        return { sessao: sessaoDemo(conta) };
+      },
+      async entrar({ email, senha }) {
+        await sleep(350);
+        const c = store.ler('dor_contas', []).find(x => x.email === email.trim().toLowerCase());
+        if (!c || (await sha256(c.sal + senha)) !== c.hash) throw new ErroAmigavel('E-mail ou senha incorretos.');
+        store.gravar('dor_sessao', c.id);
+        return sessaoDemo(c);
+      },
+      async sair() { store.gravar('dor_sessao', null); },
+      async usernameDisponivel(u) {
+        u = String(u || '').trim().toLowerCase();
+        if (!RE_USER.test(u)) return 'invalido';
+        if (RESERVADOS.includes(u)) return 'reservado';
+        const usados = store.ler('dor_contas', []).map(c => c.username).concat(ocorrencias.map(o => o.autor));
+        return usados.includes(u) ? 'em_uso' : 'ok';
+      },
+      async definirUsername(u) {
+        u = String(u || '').trim().toLowerCase();
+        const r = await AuthDemo.usernameDisponivel(u);
+        if (r === 'invalido') throw new ErroAmigavel('Nome de usuário inválido. Use 3 a 20 letras minúsculas, números ou _.');
+        if (r === 'reservado') throw new ErroAmigavel('Esse nome não está disponível.');
+        if (r === 'em_uso') throw new ErroAmigavel('Esse nome de usuário já está em uso.');
+        const contas = store.ler('dor_contas', []);
+        const c = contas.find(x => x.id === store.ler('dor_sessao', null));
+        if (!c) throw new ErroAmigavel('Sessão expirada. Entre novamente.');
+        if (c.username) throw new ErroAmigavel('Seu nome de usuário já foi definido e não pode ser alterado.');
+        c.username = u; store.gravar('dor_contas', contas);
+        return u;
+      },
+      async definirTelefone() { /* no modo demonstração o telefone sempre é pedido no cadastro */ },
+      async perfil() { return 'cidadao' }
+    };
+
+    // ---- Modo real: Supabase (supabaseClient.js configurado) ----
+    function criarAuthReal(mod) {
+      const real = {
+        modo: 'real',
+        mensagemErro,
+        async sessao() {
+          const sess = await mod.obterSessao();
+          if (!sess) return null;
+          const c = await mod.minhaConta();
+          return { id: sess.user.id, email: sess.user.email, username: (c && c.username) || null, precisaTelefone: !(c && c.tem_telefone) };
+        },
+        async cadastrar({ email, senha, telefone }) {
+          const d = await mod.cadastrarCidadao({ email: email.trim(), password: senha, telefone: normalizarTelefone(telefone) });
+          if (!d || !d.session) return { confirmarEmail: true };
+          return { sessao: await real.sessao() };
+        },
+        async entrar({ email, senha }) {
+          await mod.login({ email: email.trim(), password: senha });
+          return real.sessao();
+        },
+        sair: () => mod.logout(),
+        usernameDisponivel: u => mod.usernameDisponivel(String(u).trim().toLowerCase()),
+        definirUsername: u => mod.definirUsername(String(u).trim().toLowerCase()),
+        definirTelefone: t => mod.definirTelefone(normalizarTelefone(t)),
+        criarOcorrencia: dados => mod.criarOcorrenciaComFotos(dados),
+        carregarDados: () => mod.carregarDadosSite(),
+        painel: () => mod.carregarPainelGestao(),
+        confirmar: id => mod.confirmarOcorrencia(id),
+        desfazer: id => mod.desfazerConfirmacao(id),
+        mudarStatus: p => mod.alterarStatusOcorrencia(p),
+        ocultarMidia: id => mod.ocultarMidia(id),
+        escutar: cb => mod.inscreverMapaRealtime(cb),
+        async perfil() { try { const p = await mod.obterPerfilAtual(); return p && p.perfil; } catch (e) { return null; } }
+      };
+      return real;
+    }
+
+    // ---- Dados reais: monta o formato que o restante da tela já usa ----
+    function montarOcorrencias(d) {
+      const fmt = iso => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      const midias = {}, hist = {};
+      d.midias.forEach(m => { (midias[m.ocorrencia_id] = midias[m.ocorrencia_id] || []).push({ id: m.id, url_foto: m.url_foto, removida: false }); });
+      d.historico.forEach(h => { (hist[h.ocorrencia_id] = hist[h.ocorrencia_id] || []).push({ anterior: h.status_anterior, novo: h.novo_status, obs: h.observacao, data: fmt(h.data_atualizacao) }); });
+      return d.ocorrencias.map(o => {
+        const n = Number(o.confirmacoes) || 0;
+        const conf = Array.from({ length: n }, (_, i) => 'c' + i);   // só a contagem importa
+        if (o.confirmei && n) conf[0] = usuarioId;                   // marca a confirmação do usuário logado
+        return {
+          id: o.id, usuario_id: o.eh_autor ? usuarioId : 'outro', autor: o.autor,
+          categoria_id: o.categoria_id, status_id: o.status_id, titulo: o.titulo,
+          descricao: o.descricao, gravidade: o.gravidade, latitude: o.latitude, longitude: o.longitude,
+          rua: o.rua || '', numero: o.numero || '', bairro: o.bairro || '', cep: o.cep || '',
+          endereco: o.endereco, confirmacoes: conf,
+          midias: midias[o.id] || [], historico: hist[o.id] || []
+        };
+      });
+    }
+
+    async function recarregar() {
+      if (Auth.modo !== 'real') return;
+      try {
+        ocorrencias = montarOcorrencias(await Auth.carregarDados());
+        if (state.aba === 'gestao') painelDados = null;   // refaz o painel com dados novos
+        atualizarTudo();
+      } catch (e) { toast(Auth.mensagemErro(e), 'erro'); }
+    }
+
+    let recargaTimer = null, pararTempoReal = null;
+    function agendarRecarga() {            // junta vários eventos seguidos em uma única carga
+      clearTimeout(recargaTimer);
+      recargaTimer = setTimeout(recarregar, 400);
+    }
+
+    let Auth = AuthDemo;
+    async function escolherAuth() {
+      if (location.protocol !== 'file:') {            // módulos ES não carregam via file://
+        try {
+          const mod = await import('./supabaseClient.js');
+          if (mod.supabaseConfigurado) return criarAuthReal(mod);
+        } catch (e) { console.warn('Supabase indisponível; usando o modo demonstração.', e); }
+      }
+      return AuthDemo;
+    }
+
+    // ---- Telas ----
+    function mostrarPainel(qual) {
+      ['pCarregando', 'pAcesso', 'formUsername'].forEach(id => { $('#' + id).hidden = id !== qual; });
+    }
+    function mostrarMsg(id, texto) {
+      const el = $('#' + id);
+      el.classList.remove('show'); void el.offsetWidth;
+      el.textContent = texto || ''; el.classList.toggle('show', !!texto);
+    }
+    function trocarAbaAuth(aba) {
+      $('#authTabs').dataset.ativa = aba;
+      $$('#authTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.aba === aba)));
+      $('#formLogin').hidden = aba !== 'login';
+      $('#formCadastro').hidden = aba !== 'cadastro';
+      ['loginErro', 'cadErro', 'cadOk'].forEach(id => mostrarMsg(id, ''));
+      setTimeout(() => $(aba === 'login' ? '#lEmail' : '#cEmail').focus({ preventScroll: true }), 60);
+    }
+
+    let sessaoAtual = null;
+    function seguir(s) {
+      sessaoAtual = s;
+      if (!s) { mostrarPainel('pAcesso'); setTimeout(() => $('#lEmail').focus({ preventScroll: true }), 80); }
+      else if (!s.username) { prepararUsername(s); mostrarPainel('formUsername'); setTimeout(() => $('#uNome').focus({ preventScroll: true }), 80); }
+      else entrarNoApp(s);
+    }
+
+    async function entrarNoApp(s) {
+      state.usuario = s; usuarioId = s.id;
+      $('#usuarioNome').textContent = '@' + s.username;
+      $('#usuarioAvatar').textContent = s.username.charAt(0);
+      $('#usuarioChip').hidden = false;
+      if (Auth.modo === 'real') { try { if (await Auth.perfil() === 'gestor') state.perfil = 'gestor'; } catch (e) { /* segue como cidadão */ } }
+      atualizarAbaGestao();
+      if (Auth.modo === 'real') {
+        ocorrencias = [];                                   // sem dados de exemplo
+        await recarregar();
+        if (!pararTempoReal) { try { pararTempoReal = Auth.escutar(agendarRecarga); } catch (e) { /* sem tempo real */ } }
+      }
+      const gate = $('#telaAuth');
+      gate.classList.add('saindo');
+      document.body.classList.remove('gate');
+      atualizarTudo({ animarLista: true });
+      if (map) { setTimeout(() => map.invalidateSize(), 100); setTimeout(() => map.invalidateSize(), 1200); }
+      setTimeout(() => { gate.hidden = true; }, 700);
+      setTimeout(() => { state.primeiraRender = false; }, 2500);
+    }
+
+    // username
+    let userCheckId = 0, userTimer = null, userOk = false;
+    const uNome = $('#uNome'), uStatus = $('#uStatus'), btnUsername = $('#btnUsername');
+    function setUserStatus(e, txt) { uStatus.dataset.e = e || ''; uStatus.textContent = txt || ''; }
+    function prepararUsername(s) {
+      userOk = false; btnUsername.disabled = true; setUserStatus('', '');
+      $('#uBlocoTel').hidden = !s.precisaTelefone;
+      mostrarMsg('uErro', '');
+    }
+    function verificarUsername() {
+      const v = uNome.value.trim().toLowerCase();
+      const id = ++userCheckId;
+      clearTimeout(userTimer); userOk = false; btnUsername.disabled = true; mostrarMsg('uErro', '');
+      if (!v) { setUserStatus('', ''); return; }
+      if (!RE_USER.test(v)) {
+        setUserStatus('erro', v.length < 3 ? 'Mínimo de 3 caracteres.' : /^[a-z]/.test(v) ? 'Use apenas letras minúsculas, números e _.' : 'Precisa começar com uma letra.');
+        return;
+      }
+      setUserStatus('check', 'Verificando…');
+      userTimer = setTimeout(async () => {
+        try {
+          const r = await Auth.usernameDisponivel(v);
+          if (id !== userCheckId) return;
+          if (r === 'ok') { userOk = true; btnUsername.disabled = false; setUserStatus('ok', '✓ @' + v + ' está disponível'); }
+          else setUserStatus('erro', r === 'em_uso' ? 'Esse nome já está em uso.' : r === 'reservado' ? 'Esse nome não está disponível.' : 'Nome inválido.');
+        } catch (e) { if (id === userCheckId) setUserStatus('erro', mensagemErro(e)); }
+      }, 350);
+    }
+
+    /* =========================================================
+       Eventos
+    ========================================================= */
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const id = Number(el.dataset.id);
+      switch (el.dataset.action) {
+        case 'abrir-nova':    abrirNova(); break;
+        case 'cancelar-nova': cancelarNova(); break;
+        case 'fechar':        fecharModal(el.dataset.modal); break;
+        case 'aba':           trocarAba(el.dataset.aba); break;
+        case 'cat':           selecionarCategoria(el.dataset.cat); break;
+        case 'perfil':        trocarPerfil(el.dataset.perfil); break;
+        case 'detalhes':
+          abrirDetalhes(id);
+          { const o = ocorrencias.find(x => x.id === id); if (o && map) map.panTo([o.latitude, o.longitude], { animate: !reduzMovimento }); }
+          break;
+        case 'confirmar':     toggleConfirmacao(id); break;
+        case 'mudar-status':  executarMudarStatus(id); break;
+        case 'ocultar-midia': moderarMidia(id, Number(el.dataset.midia)); break;
+        case 'buscar-cep': {
+          const d = fCep.value.replace(/\D/g, '');
+          if (d.length === 8) buscarCEP(d);
+          else { setCepStatus('erro', 'O CEP precisa ter 8 números. Exemplo: 45990-000.'); abalarStatus(); fCep.focus(); }
+          break;
+        }
+        case 'auth-aba':      trocarAbaAuth(el.dataset.aba); break;
+        case 'ver-senha': {
+          const inp = document.getElementById(el.dataset.alvo);
+          const mostrar = inp.type === 'password';
+          inp.type = mostrar ? 'text' : 'password';
+          el.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+          break;
+        }
+        case 'escolher-fotos': $('#fFotos').click(); break;
+        case 'remover-foto':   removerFoto(id); break;
+        case 'sair':
+          Auth.sair().catch(() => {}).finally(() => location.reload());
+          break;
+        case 'marcar-mapa':
+          if (!map) { toast('O mapa não está disponível agora.', 'erro'); break; }
+          fecharModal('modalNova');
+          state.selecionando = true;
+          $('#map').classList.add('selecionando');
+          toast('Clique no mapa no ponto exato do problema.');
+          break;
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if ($('#modalDetalhes').classList.contains('open')) fecharModal('modalDetalhes');
+        else if ($('#modalNova').classList.contains('open')) cancelarNova();
+        else if (state.selecionando) { state.selecionando = false; $('#map').classList.remove('selecionando'); }
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card[role="button"]')) {
+        e.preventDefault(); e.target.click();
+      }
+    });
+
+    $('#modalDetalhes').addEventListener('click', e => { if (e.target.id === 'modalDetalhes') fecharModal('modalDetalhes'); });
+
+    fCep.addEventListener('input', () => {
+      const d = fCep.value.replace(/\D/g, '').slice(0, 8);
+      fCep.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+      if (d.length === 8) buscarCEP(d);
+      else if (state.local?.origem === 'cep' || $('#cepStatus').dataset.estado !== 'idle') {
+        buscaId++;
+        if (state.local?.origem === 'cep') limparLocal();
+        if (enderecoAuto) preencherEndereco('', '');       // só apaga o que o CEP preencheu, nunca o que foi digitado
+        if (!state.local) setCepStatus('idle');
+      }
+    });
+    [fRua, fBairro].forEach(el => {
+      el.addEventListener('input', () => {
+        enderecoAuto = false;
+        clearTimeout(timerEnd);
+        timerEnd = setTimeout(localizarPorEndereco, 1000);   // espera a pessoa parar de digitar
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timerEnd); localizarPorEndereco(); }
+      });
+    });
+    fCep.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); const d = fCep.value.replace(/\D/g, ''); if (d.length === 8) buscarCEP(d); }
+    });
+
+    form.addEventListener('change', e => {
+      if (e.target.name === 'categoria') verificarProximidade();
+      if (e.target.name === 'gravidade') atualizarGravidadeTexto();
+    });
+    form.addEventListener('submit', salvarOcorrencia);
+
+    /* =========================================================
+       Início
+    ========================================================= */
+    $('#fFotos').addEventListener('change', e => adicionarFotos(e.target.files));
+    const drop = $('#dropFotos');
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('arrastando'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('arrastando'); }));
+    drop.addEventListener('drop', e => adicionarFotos(e.dataTransfer && e.dataTransfer.files));
+
+    $('#cTel').addEventListener('input', e => { e.target.value = mascaraTel(e.target.value); });
+    $('#uTel').addEventListener('input', e => { e.target.value = mascaraTel(e.target.value); });
+    $('#cSenha').addEventListener('input', e => {
+      const n = forcaSenha(e.target.value), barra = $('#forcaBarra');
+      barra.style.width = (e.target.value ? Math.max(1, n) * 25 : 0) + '%';
+      barra.style.background = n <= 1 ? '#dc2626' : n === 2 ? '#f59e0b' : '#10b981';
+      $('#forcaTxt').textContent = !e.target.value ? 'Mínimo de 8 caracteres, com letras e números.'
+        : senhaValida(e.target.value) ? (n >= 3 ? 'Senha forte.' : 'Senha aceitável. Misture maiúsculas e símbolos para reforçar.') : 'Use 8 ou mais caracteres, com letras e números.';
+    });
+    uNome.addEventListener('input', () => { uNome.value = uNome.value.toLowerCase(); verificarUsername(); });
+
+    async function enviarForm(btn, textoOcupado, textoNormal, fn) {
+      btn.disabled = true; btn.textContent = textoOcupado;
+      try { await fn(); } finally { btn.disabled = false; btn.textContent = textoNormal; }
+    }
+
+    $('#formLogin').addEventListener('submit', async e => {
+      e.preventDefault();
+      mostrarMsg('loginErro', '');
+      const email = $('#lEmail').value.trim(), senha = $('#lSenha').value;
+      if (!RE_EMAIL.test(email) || !senha) { mostrarMsg('loginErro', 'Informe seu e-mail e sua senha.'); return; }
+      await enviarForm($('#btnLogin'), 'Entrando…', 'Entrar', async () => {
+        try { seguir(await Auth.entrar({ email, senha })); }
+        catch (err) { mostrarMsg('loginErro', mensagemErro(err)); }
+      });
+    });
+
+    $('#formCadastro').addEventListener('submit', async e => {
+      e.preventDefault();
+      mostrarMsg('cadErro', ''); mostrarMsg('cadOk', '');
+      const email = $('#cEmail').value.trim(), telefone = $('#cTel').value, senha = $('#cSenha').value;
+      if (!RE_EMAIL.test(email)) { mostrarMsg('cadErro', 'Informe um e-mail válido.'); return; }
+      if (!normalizarTelefone(telefone)) { mostrarMsg('cadErro', 'Informe um telefone válido com DDD. Exemplo: (73) 91234-5678.'); return; }
+      if (!senhaValida(senha)) { mostrarMsg('cadErro', 'A senha precisa ter 8 ou mais caracteres, com letras e números.'); return; }
+      await enviarForm($('#btnCadastro'), 'Criando conta…', 'Criar conta', async () => {
+        try {
+          const r = await Auth.cadastrar({ email, senha, telefone });
+          if (r.confirmarEmail) {
+            $('#lEmail').value = email;
+            mostrarMsg('cadOk', 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, entre na aba “Entrar”.');
+          } else seguir(r.sessao);
+        } catch (err) { mostrarMsg('cadErro', mensagemErro(err)); }
+      });
+    });
+
+    $('#formUsername').addEventListener('submit', async e => {
+      e.preventDefault();
+      mostrarMsg('uErro', '');
+      const nome = uNome.value.trim().toLowerCase();
+      if (!userOk || !RE_USER.test(nome)) { mostrarMsg('uErro', 'Escolha um nome de usuário disponível.'); return; }
+      const precisaTel = !$('#uBlocoTel').hidden;
+      if (precisaTel && !normalizarTelefone($('#uTel').value)) { mostrarMsg('uErro', 'Informe um telefone válido com DDD.'); return; }
+      await enviarForm(btnUsername, 'Salvando…', 'Continuar', async () => {
+        try {
+          if (precisaTel) await Auth.definirTelefone($('#uTel').value);
+          const u = await Auth.definirUsername(nome);
+          entrarNoApp({ ...sessaoAtual, username: u, precisaTelefone: false });
+        } catch (err) { verificarUsername(); mostrarMsg('uErro', mensagemErro(err)); }
+      });
+    });
+
+    async function iniciar() {
+      mostrarPainel('pCarregando');
+      Auth = await escolherAuth();
+      document.body.classList.toggle('real', Auth.modo === 'real');
+      $('#modoDemo').hidden = Auth.modo === 'real';
+      let s = null;
+      try { s = await Auth.sessao(); } catch (e) { s = null; }
+      seguir(s);
+    }
+
+    montarCamposForm();
+    setCepStatus('idle');
+    renderizarFotos();
+    iniciar();
+  })();
+  </script>
+</body>
+</html>
